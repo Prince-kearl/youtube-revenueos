@@ -83,3 +83,17 @@ test("the contact form is labelled and reports a network failure", () => {
   }
   assert.match(landing, /\} catch \{\s*toast\.error\("Couldn't reach us/);
 });
+
+test("the hero shows the product itself: one video's earnings, labelled as an example", () => {
+  assert.doesNotMatch(landing, /landing_asset/, "the old stock artwork is gone");
+  assert.match(landing, /<HeroShowcase \/>/);
+  assert.match(landing, /role="img"\s+aria-label=\{`Example: one YouTube video that earned/);
+  assert.match(landing, />\s*Example\s*</, "the figures are marked as an example");
+  // Only things Tubify does: AdSense, brand deals, sales through a tracked /r/ link.
+  for (const label of ["AdSense", "Brand deal", "Course sales via your link"])
+    assert.match(landing, new RegExp(`label: "${label}"`));
+  assert.match(landing, /\/r\/preset/);
+  // Visible from the first paint: no fade-in that could stay stuck at opacity 0.
+  assert.match(landing, /initial=\{false\}/);
+  assert.doesNotMatch(landing, /initial=\{reduce \? false : \{ opacity: 0/);
+});

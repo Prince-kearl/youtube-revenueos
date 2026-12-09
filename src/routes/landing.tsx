@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   Play,
@@ -353,7 +353,7 @@ function Hero() {
           </div>
         </div>
 
-        <HeroArtwork />
+        <HeroShowcase />
       </div>
     </section>
   );
@@ -506,60 +506,186 @@ function DashboardMockup() {
   );
 }
 
-// ============ HERO ARTWORK ============
-// A single pre-rendered image (transparent background): the Tubify phone surrounded by floating
-// stat cards. Width/height are the artwork's intrinsic size, so the browser reserves the right
-// space before it loads and the hero copy beside it never shifts.
-//
-// It is served as WebP — about 160 KB at full size and 80 KB at 800px wide, against 1.8 MB for
-// the original PNG — and the browser picks the width that fits. The PNG (landing_asset.png) is
-// kept only as the fallback for a browser that cannot show WebP.
-//
-// The artwork is cropped flat across the wrist and down its right-hand edge. Left floating in
-// the middle of the hero that crop reads as a mistake, so two things hide it:
-//   * the image sits on the hero's bottom edge (self-end, and -mb-16 cancels the section's
-//     pb-16), so the arm rises out of the base of the section instead of ending in mid-air;
-//   * a mask fades the last stretch of the bottom and right edges into the background, so no
-//     hard line is left where the picture stops. The two gradients are intersected; the fades
-//     are short enough to leave the phone and every stat card untouched.
-const HERO_ARTWORK_MASK =
-  "linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%), linear-gradient(to right, #000 0%, #000 93%, transparent 100%)";
+// ============ HERO SHOWCASE ============
+// Built from the app's own interface instead of a stock image, and telling the one story a
+// creator recognises: what a single video actually earned — AdSense, a brand deal and sales from
+// a tracked link — plus a comment answered automatically and a description written by the AI.
+// Every part is something Tubify really does; the figures are labelled as an example.
+// Decorative to assistive technology except for one description of the whole scene.
 
-function HeroArtwork() {
+const SHOWCASE_SOURCES = [
+  { label: "AdSense", amount: 612, color: "#3b82f6" },
+  { label: "Brand deal", amount: 1200, color: "var(--primary)" },
+  { label: "Course sales via your link", amount: 674, color: "#f59e0b" },
+];
+const SHOWCASE_TOTAL = SHOWCASE_SOURCES.reduce((sum, s) => sum + s.amount, 0);
+const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+/**
+ * A gentle float, off for anyone who prefers reduced motion. Visible from the first paint (no
+ * fade-in): the page is rendered on the server, so a starting opacity of 0 would stay stuck for
+ * anyone whose browser never runs the animation.
+ */
+function Float({
+  children,
+  delay = 0,
+  className,
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+}) {
+  const reduce = useReducedMotion();
   return (
-    <div className="relative mx-auto -mb-16 w-full max-w-xl self-end lg:max-w-none">
-      {/* A soft brand-coloured glow behind the phone, so the artwork sits in the scene. */}
+    <motion.div
+      className={className}
+      initial={false}
+      animate={reduce ? { y: 0 } : { y: [0, -6, 0] }}
+      transition={
+        reduce ? { duration: 0 } : { duration: 6, delay, repeat: Infinity, ease: "easeInOut" }
+      }
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function HeroShowcase() {
+  return (
+    <div
+      role="img"
+      aria-label={`Example: one YouTube video that earned ${usd(SHOWCASE_TOTAL)} — ${SHOWCASE_SOURCES.map((s) => `${usd(s.amount)} from ${s.label.toLowerCase()}`).join(", ")} — with a viewer's comment answered automatically and a description written by AI.`}
+      className="relative mx-auto w-full max-w-[34rem] pb-4 pt-6 sm:pt-10"
+    >
+      {/* A soft brand-coloured glow behind the cards, so they sit in the scene. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[80%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
         style={{
           background:
-            "radial-gradient(circle, color-mix(in srgb, var(--primary) 30%, transparent) 0%, transparent 70%)",
+            "radial-gradient(circle, color-mix(in srgb, var(--primary) 35%, transparent) 0%, transparent 70%)",
         }}
       />
-      <picture>
-        <source
-          type="image/webp"
-          srcSet="/landing_asset-800.webp 800w, /landing_asset.webp 1341w"
-          sizes="(min-width: 1024px) 50vw, (min-width: 624px) 576px, 100vw"
-        />
-        <img
-          src="/landing_asset.png"
-          alt="The Tubify app on a phone, showing total revenue, views, watch time, subscribers and top videos"
-          width={1341}
-          height={1100}
-          fetchPriority="high"
-          decoding="async"
-          draggable={false}
-          className="pointer-events-none block h-auto w-full select-none"
-          style={{
-            maskImage: HERO_ARTWORK_MASK,
-            WebkitMaskImage: HERO_ARTWORK_MASK,
-            maskComposite: "intersect",
-            WebkitMaskComposite: "source-in",
-          }}
-        />
-      </picture>
+
+      <div aria-hidden="true">
+        {/* Connected to YouTube */}
+        <Float delay={0.2} className="absolute right-2 top-0 z-20 sm:-right-2">
+          <span className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-xl">
+            <Youtube className="h-4 w-4 text-[#ff0033]" />
+            Synced with YouTube
+            <span className="h-2 w-2 rounded-full bg-success" />
+          </span>
+        </Float>
+
+        {/* The video and what it earned */}
+        <Float className="relative z-10">
+          <div className="rounded-[22px] bg-white p-4 text-left text-[#0f172a] shadow-2xl ring-1 ring-black/5 sm:p-5 sm:pb-9">
+            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+              <span className="flex items-center gap-1.5">
+                Video earnings
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
+                  Example
+                </span>
+              </span>
+              <span>Last 28 days</span>
+            </div>
+
+            <div className="mt-3 flex items-center gap-3">
+              <div className="relative grid h-16 w-28 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-[#1e293b] via-[#7c2d12] to-[#ef4444]">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-white/90">
+                  <Play className="ml-0.5 h-3.5 w-3.5 text-[#ef4444]" fill="currentColor" />
+                </span>
+                <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[9px] font-medium text-white">
+                  12:48
+                </span>
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">
+                  I Edited 10x Faster — My Full Workflow
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">48.2K views · 3 weeks ago</p>
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-end justify-between gap-3">
+              <div>
+                <p className="text-3xl font-bold tracking-tight">{usd(SHOWCASE_TOTAL)}</p>
+                <p className="text-[11px] text-slate-500">earned by this one video</p>
+              </div>
+              <span className="mb-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-600">
+                +{usd(SHOWCASE_TOTAL - SHOWCASE_SOURCES[0].amount)} beyond AdSense
+              </span>
+            </div>
+
+            <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100">
+              {SHOWCASE_SOURCES.map((source) => (
+                <span
+                  key={source.label}
+                  className="h-full"
+                  style={{
+                    width: `${(source.amount / SHOWCASE_TOTAL) * 100}%`,
+                    background: source.color,
+                  }}
+                />
+              ))}
+            </div>
+            <ul className="mt-3 space-y-1.5">
+              {SHOWCASE_SOURCES.map((source) => (
+                <li key={source.label} className="flex items-center gap-2 text-xs">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ background: source.color }}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-slate-600">{source.label}</span>
+                  <span className="font-semibold">{usd(source.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Float>
+
+        {/* Under the earnings card, tucked just beneath its edge: a comment answered
+            automatically (the commenter kept as a lead), and the AI-written description with its
+            tracked link. Side by side so neither ever covers the earnings. */}
+        <div className="relative z-20 -mt-5 hidden grid-cols-2 gap-3 px-3 sm:grid">
+          <Float delay={0.8}>
+            <div className="h-full rounded-2xl bg-white p-3 text-left text-[#0f172a] shadow-xl ring-1 ring-black/5">
+              <div className="flex items-start gap-2">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-amber-100 text-[10px] font-semibold text-amber-700">
+                  MK
+                </span>
+                <p className="rounded-xl rounded-tl-sm bg-slate-100 px-2.5 py-1.5 text-[11px] leading-snug">
+                  Where can I get your editing preset? 🙏
+                </p>
+              </div>
+              <p className="ml-8 mt-1.5 rounded-xl rounded-tr-sm bg-primary px-2.5 py-1.5 text-[11px] leading-snug text-primary-foreground">
+                Here you go: yourlink.com/r/preset 🎬
+              </p>
+              <p className="mt-2 flex items-center gap-1 text-[10px] font-medium text-emerald-600">
+                <MessageSquare className="h-3 w-3" /> Auto-replied · Lead added
+              </p>
+            </div>
+          </Float>
+          <Float delay={1.4}>
+            <div className="flex h-full flex-col rounded-2xl border border-white/10 bg-[#0f1a2b]/90 p-3 text-left text-white shadow-xl backdrop-blur-xl">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold">
+                <Sparkles className="h-3.5 w-3.5 text-primary" /> AI description
+              </p>
+              <div className="mt-2 space-y-1.5">
+                <span className="block h-1.5 w-[92%] rounded-full bg-white/15" />
+                <span className="block h-1.5 w-[78%] rounded-full bg-white/15" />
+                <span className="block h-1.5 w-[64%] rounded-full bg-white/15" />
+              </div>
+              <p className="mt-auto flex items-center justify-between rounded-lg bg-white/5 px-2 py-1 pt-1 font-mono text-[10px]">
+                <span className="flex items-center gap-1 text-white/80">
+                  <Link2 className="h-3 w-3" /> /r/course
+                </span>
+                <span className="text-white">318 clicks</span>
+              </p>
+            </div>
+          </Float>
+        </div>
+      </div>
     </div>
   );
 }
