@@ -110,8 +110,10 @@ echo "roles: done ($(roles_skipped_count "$WORK/roles-err.txt") statements on Su
 echo "restoring schema and data (one transaction: all or nothing)…"
 # Empty tables' COPY blocks are skipped (see drop_empty_copies in lib.sh); every row is restored.
 drop_empty_copies "$DIR/supabase/data.sql" "$DIR/supabase/data-restore.sql" 2>/dev/null
+# The app's triggers on Supabase's own tables (auth.users), saved separately; older backups lack it.
+[ -f "$DIR/supabase/app-triggers.sql" ] || : >"$DIR/supabase/app-triggers.sql"
 psql_run -X -q --single-transaction -v ON_ERROR_STOP=1 \
-  --file "$SQL_DIR/schema.sql" \
+  --file "$SQL_DIR/schema.sql" --file "$SQL_DIR/app-triggers.sql" \
   --command 'SET session_replication_role = replica' --file "$SQL_DIR/data-restore.sql" >/dev/null
 echo "restored. Production's row counts, schema objects and grants at backup time are in row-counts.tsv,"
 echo "schema-objects.txt and grants.txt inside the backup (--extract-only). Storage policies"

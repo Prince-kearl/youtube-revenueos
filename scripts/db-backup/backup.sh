@@ -183,6 +183,16 @@ union all select 'execute ' || p.oid::regprocedure::text || ' ' || coalesce(r.ro
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
 order by 1"
 
+# Triggers the app put on Supabase's own tables (on auth.users: the signup trigger that creates a
+# profile and workspace, the admin directory sync). The Supabase CLI's schema dump covers the
+# public schema only, so without these a restored project would silently stop creating profiles.
+# Saved as re-runnable CREATE OR REPLACE TRIGGER statements (definitions only, never data).
+APP_TRIGGERS_SQL="select replace(pg_get_triggerdef(t.oid), 'CREATE TRIGGER ', 'CREATE OR REPLACE TRIGGER ') || ';'
+  from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
+  join pg_proc f on f.oid = t.tgfoid join pg_namespace fn on fn.oid = f.pronamespace
+  where not t.tgisinternal and t.tgconstraint = 0 and n.nspname <> 'public' and fn.nspname = 'public'
+order by 1"
+
 # Storage's row-level security policies (who may read which uploaded file). Checked, but only
 # warned about: Supabase manages the storage schema, and a new project re-creates its own.
 STORAGE_POLICY_SQL="select policyname || ' ' || cmd from pg_policies where schemaname = 'storage' order by 1"
@@ -244,6 +254,11 @@ else
   M[full_dump]="not included"
   warn "The full pg_dump did not complete ($(sanitize "$WORK/err.txt")); the Supabase CLI dump is still complete."
 fi
+
+step "Saving the app's triggers on Supabase-managed tables"
+retry q PROD "$APP_TRIGGERS_SQL" >"$DUMP/supabase/app-triggers.sql" 2>"$WORK/err.txt" ||
+  fail "Could not read the app's triggers: $(sanitize "$WORK/err.txt")"
+echo "    $(grep -c 'CREATE OR REPLACE TRIGGER' "$DUMP/supabase/app-triggers.sql" || true) triggers saved"
 
 # The dump must contain what matters.
 for f in schema.sql data.sql; do
@@ -369,7 +384,7 @@ drop_empty_copies "$R/supabase/data.sql" "$R/supabase/data-restore.sql" 2>"$WORK
 echo "    $(cat "$WORK/empty.txt") empty tables skipped (no rows to restore)"
 docker run --rm --network host -v "$R/supabase:/dump:ro" "$PG_IMAGE" \
   psql "$LOCAL_DB" -X -q --single-transaction -v ON_ERROR_STOP=1 \
-  --file /dump/schema.sql \
+  --file /dump/schema.sql --file /dump/app-triggers.sql \
   --command 'SET session_replication_role = replica' --file /dump/data-restore.sql \
   >/dev/null 2>"$WORK/err.txt" ||
   fail "The backup did not restore: $(sanitize "$WORK/err.txt")"

@@ -173,9 +173,22 @@ test("backup.sh encrypts first, then proves the ENCRYPTED file restores", () => 
     /pg sh -c 'psql "\$DATABASE_URL" -X -q -A -t -F "\|" -v ON_ERROR_STOP=1 -c "set search_path = pg_catalog; \$0"' "\$2"/,
   );
   // production is only read: every statement sent to it is a select
-  assert.doesNotMatch(backup, /q PROD "(?!select|\$(COUNT|CATALOG|GRANTS|STORAGE_POLICY)_SQL)/);
-  for (const name of ["COUNT_SQL", "CATALOG_SQL", "GRANTS_SQL", "STORAGE_POLICY_SQL"]) {
-    const sql = backup.match(new RegExp(`${name}="([^"]*(?:\\\\"[^"]*)*)"`))?.[1] ?? "";
+  assert.doesNotMatch(
+    backup,
+    /q PROD "(?!select|\$(COUNT|CATALOG|GRANTS|APP_TRIGGERS|STORAGE_POLICY)_SQL)/,
+  );
+  for (const name of [
+    "COUNT_SQL",
+    "CATALOG_SQL",
+    "GRANTS_SQL",
+    "APP_TRIGGERS_SQL",
+    "STORAGE_POLICY_SQL",
+  ]) {
+    // string literals (e.g. the 'CREATE OR REPLACE TRIGGER' text it outputs) are not statements
+    const sql = (backup.match(new RegExp(`${name}="([^"]*(?:\\\\"[^"]*)*)"`))?.[1] ?? "").replace(
+      /'[^']*'/g,
+      "''",
+    );
     assert.match(sql.trim(), /^select/i, name);
     assert.doesNotMatch(
       sql,
