@@ -36,11 +36,16 @@ function Signup() {
     typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("ref"),
   );
   // Where to go once signed up — only ever a safe app page (an invitation, for instance).
-  const [nextPath] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
+  // Read after the first render, as on the sign-in page: the server has no address bar, so
+  // reading it while rendering gave the server and the browser different "Sign in" links, and
+  // React keeps the server's href after such a mismatch — the link silently lost ?next=.
+  const [nextPath, setNextPath] = useState<string | null>(null);
+  const [nextPathRead, setNextPathRead] = useState(false);
+  useEffect(() => {
     const next = new URLSearchParams(window.location.search).get("next");
-    return next ? postLoginPath(next) : null;
-  });
+    setNextPath(next ? postLoginPath(next) : null);
+    setNextPathRead(true);
+  }, []);
 
   const handleResend = async () => {
     setResendState("sending");
@@ -49,11 +54,13 @@ function Signup() {
   };
 
   useEffect(() => {
+    // Wait for ?next= to be read, so an invitation is not skipped in favour of the dashboard.
+    if (!nextPathRead) return;
     if (!sessionLoading && user) {
       if (nextPath) window.location.replace(nextPath);
       else navigate({ to: "/dashboard" });
     }
-  }, [sessionLoading, user, navigate, nextPath]);
+  }, [sessionLoading, user, navigate, nextPath, nextPathRead]);
 
   // Real click logging — best-effort, never blocks or affects the signup form. Runs once per
   // mount; the click endpoint itself dedupes repeat visits from the same browser.

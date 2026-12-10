@@ -560,3 +560,23 @@ test("migration: server-only table, hashed tokens, one open invite per address, 
   assert.doesNotMatch(trigger, /status = 'invited'/);
   assert.match(trigger, /insert into public\.workspaces/);
 });
+
+test("signup reads ?next= after the first render, so its sign-in link keeps the invitation", () => {
+  const signup = readFileSync("src/routes/signup.tsx", "utf8");
+  // Reading the address bar while rendering made the server's and the browser's "Sign in" link
+  // differ; React keeps the server's href after such a mismatch, so ?next= was silently lost.
+  assert.doesNotMatch(
+    signup,
+    /useState<string \| null>\(\(\) => \{[^}]*searchParams|get\("next"\)[^;]*\n?[^;]*useState/,
+  );
+  assert.match(
+    signup,
+    /useEffect\(\(\) => \{\s+const next = new URLSearchParams\(window\.location\.search\)\.get\("next"\);\s+setNextPath\(next \? postLoginPath\(next\) : null\);\s+setNextPathRead\(true\);/,
+  );
+  // The signed-in redirect waits until ?next= has been read.
+  assert.match(signup, /if \(!nextPathRead\) return;/);
+  assert.match(
+    signup,
+    /href=\{nextPath \? `\/\?next=\$\{encodeURIComponent\(nextPath\)\}` : "\/"\}/,
+  );
+});
