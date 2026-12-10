@@ -153,7 +153,7 @@ test("backup.sh encrypts first, then proves the ENCRYPTED file restores", () => 
     'compare_catalogs "$WORK/catalog-prod.txt"',
     'compare_catalogs "$WORK/grants-prod.txt"',
     "Checking every foreign key",
-    "set local role $role",
+    "set local role authenticated",
   ])
     assert.ok(at(check) > restore, check);
   assert.match(backup, /--single-transaction -v ON_ERROR_STOP=1/);
@@ -170,7 +170,7 @@ test("backup.sh encrypts first, then proves the ENCRYPTED file restores", () => 
   assert.deepEqual([...new Set(targets)].sort(), ["DATABASE_URL", "LOCAL_DB"]);
   assert.match(
     backup,
-    /pg sh -c 'psql "\$DATABASE_URL" -X -q -A -t -F "\|" -v ON_ERROR_STOP=1 -c "\$0"' "\$2"/,
+    /pg sh -c 'psql "\$DATABASE_URL" -X -q -A -t -F "\|" -v ON_ERROR_STOP=1 -c "set search_path = pg_catalog; \$0"' "\$2"/,
   );
   // production is only read: every statement sent to it is a select
   assert.doesNotMatch(backup, /q PROD "(?!select|\$(COUNT|CATALOG|GRANTS|STORAGE_POLICY)_SQL)/);

@@ -93,6 +93,35 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - name: Check nothing unencrypted or disposable was left behind
+        if: always() && steps.backup.outcome != 'skipped'
+        run: |
+          left="$(find /tmp "$RUNNER_TEMP" \( -name roles.sql -o -name schema.sql -o -name data.sql -o -name full.dump \
+            -o -name '*.tar.gz' -o -name row-counts.tsv -o -name 'counts-*.tsv' \) -print 2>/dev/null | grep -v '/source/' || true)"
+          if [ -n "$left" ]; then echo "::error::Unencrypted files left behind:"; echo "$left"; exit 1; fi
+          ls "$RUNNER_TEMP/drill-out"
+          extra="$(ls "$RUNNER_TEMP/drill-out" | grep -vE '\.tar\.gz\.gpg$|\.tar\.gz\.gpg\.sha256$|^manifest\.json$' || true)"
+          if [ -n "$extra" ]; then echo "::error::Unexpected output files: $extra"; exit 1; fi
+          others="$(docker ps -a --format '{{.Names}}' | grep -v drill-source || true)"
+          vols="$(docker volume ls --format '{{.Name}}' | grep -v drill-source || true)"
+          if [ -n "$others$vols" ]; then echo "::error::Disposable database not removed: $others $vols"; exit 1; fi
+          echo "No unencrypted files, and no disposable database containers or volumes, remain."
+
+      - name: Failure handling - an unreachable database fails cleanly
+        if: always() && steps.backup.outcome != 'skipped'
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:1/postgres
+        run: |
+          set +e
+          bash scripts/db-backup/backup.sh "$RUNNER_TEMP/fail-out" > "$RUNNER_TEMP/fail.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/fail.log"
+          [ "$rc" -ne 0 ] || { echo "::error::backup.sh succeeded against an unreachable database"; exit 1; }
+          grep -q "Could not connect to production" "$RUNNER_TEMP/fail.log"
+          [ -z "$(ls -A "$RUNNER_TEMP/fail-out" 2>/dev/null)" ] || { echo "::error::files were produced"; exit 1; }
+          echo "Failed with exit code $rc, a clear error, and no output."
+
       - name: Stop the source database
         if: always()
         run: cd "$RUNNER_TEMP/source" && supabase stop --no-backup || true

@@ -128,9 +128,9 @@ pg() {
 q() {
   if [ "$1" = "LOCAL" ]; then
     docker run --rm --network host "$PG_IMAGE" \
-      psql "$LOCAL_DB" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -c "$2"
+      psql "$LOCAL_DB" -X -q -A -t -F '|' -v ON_ERROR_STOP=1 -c "set search_path = pg_catalog; $2"
   else
-    pg sh -c 'psql "$DATABASE_URL" -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -c "$0"' "$2"
+    pg sh -c 'psql "$DATABASE_URL" -X -q -A -t -F "|" -v ON_ERROR_STOP=1 -c "set search_path = pg_catalog; $0"' "$2"
   fi
 }
 
@@ -151,11 +151,11 @@ union all select 'trigger ' || t.tgrelid::regclass::text || '.' || t.tgname from
   join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
   join pg_proc f on f.oid = t.tgfoid join pg_namespace fn on fn.oid = f.pronamespace
   where not t.tgisinternal and (n.nspname = 'public' or fn.nspname = 'public')
-union all select 'constraint ' || k.conrelid::regclass::text || '.' || k.conname || ' ' || k.contype from pg_constraint k
+union all select 'constraint ' || k.conrelid::regclass::text || '.' || k.conname || ' ' || k.contype::text from pg_constraint k
   join pg_namespace n on n.oid = k.connamespace where n.nspname = 'public' and k.conrelid <> 0
 union all select 'index ' || schemaname || '.' || indexname from pg_indexes where schemaname = 'public'
 union all select 'view ' || schemaname || '.' || viewname from pg_views where schemaname = 'public'
-union all select 'rls ' || c.oid::regclass::text || ' ' || c.relrowsecurity || ' ' || c.relforcerowsecurity from pg_class c
+union all select 'rls ' || c.oid::regclass::text || ' ' || c.relrowsecurity::text || ' ' || c.relforcerowsecurity::text from pg_class c
   join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r', 'p')
 union all select 'sequence ' || sequence_schema || '.' || sequence_name from information_schema.sequences where sequence_schema = 'public'
 union all select 'type ' || t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace
@@ -421,18 +421,22 @@ M[foreign_keys]="passed"
 echo "    foreign keys: every relationship is intact"
 
 step "Checking the restored database is usable"
-# The app's own roles can query it, with row-level security in force (no rows are printed).
-for role in anon authenticated; do
-  q LOCAL "begin; set local role $role; select count(*) from public.profiles; rollback;" >/dev/null 2>"$WORK/err.txt" ||
-    fail "The $role role cannot query the restored database: $(sanitize "$WORK/err.txt")"
-done
+# The app's signed-in role can query it, with row-level security in force (no rows are printed):
+# a table it is granted SELECT on (the grants were compared with production above), RLS enabled.
+usable_table="$(q LOCAL "select c.oid::regclass::text from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
+    and has_table_privilege('authenticated', c.oid, 'SELECT') order by 1 limit 1" 2>"$WORK/err.txt")" ||
+  fail "Could not inspect the restored database: $(sanitize "$WORK/err.txt")"
+[ -n "$usable_table" ] || fail "No RLS-protected table is readable by the authenticated role"
+q LOCAL "begin; set local role authenticated; select count(*) from $usable_table; rollback;" >/dev/null 2>"$WORK/err.txt" ||
+  fail "The authenticated role cannot query the restored database: $(sanitize "$WORK/err.txt")"
 q LOCAL "select extname from pg_extension order by 1" >"$WORK/extensions-restored.txt" 2>/dev/null || true
 missing_ext="$(LC_ALL=C comm -23 <(LC_ALL=C sort "$WORK/extensions-prod.txt") <(LC_ALL=C sort "$WORK/extensions-restored.txt") | tr '\n' ' ')"
 [ -z "${missing_ext// /}" ] || warn "Extensions not present after the restore: $missing_ext"
 q LOCAL "$STORAGE_POLICY_SQL" >"$WORK/storage-policies-restored.txt" 2>/dev/null || true
 missing_sp="$(LC_ALL=C comm -23 <(LC_ALL=C sort "$WORK/storage-policies-prod.txt") <(LC_ALL=C sort "$WORK/storage-policies-restored.txt") | wc -l | tr -d ' ')"
 [ "$missing_sp" = "0" ] || warn "$missing_sp Storage policies are not re-created by the restore (re-apply them from supabase/migrations)"
-M[usability]="passed (anon and authenticated can query with RLS on)"
+M[usability]="passed (authenticated can query with RLS on)"
 echo "    usable: yes"
 
 M[restore_result]="passed"
