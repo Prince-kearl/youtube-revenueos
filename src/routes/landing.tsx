@@ -81,7 +81,7 @@ function Landing() {
       <div
         className="relative overflow-hidden"
         style={{
-          background: "radial-gradient(circle at 22% 20%, #0a1420 0%, #0a1420 45%, #060b12 100%)",
+          background: "radial-gradient(circle at 22% 20%, #111111 0%, #0e0e0e 45%, #0c0c0c 100%)",
         }}
       >
         <div
@@ -174,7 +174,7 @@ function NavBar() {
         className="nav-glow-motion fixed inset-x-4 top-4 z-30 mx-auto max-w-6xl overflow-hidden rounded-[2rem] border border-white/10 shadow-xl backdrop-blur-xl"
         style={{
           background:
-            "radial-gradient(circle at 22% 40%, color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, #0a1420) 80%, transparent) 0%, color-mix(in srgb, #0a1420 80%, transparent) 55%, color-mix(in srgb, #060b12 80%, transparent) 100%)",
+            "radial-gradient(circle at 22% 40%, color-mix(in srgb, color-mix(in srgb, var(--primary) 45%, #141414) 80%, transparent) 0%, color-mix(in srgb, #141414 80%, transparent) 55%, color-mix(in srgb, #0c0c0c 80%, transparent) 100%)",
         }}
       >
         <div className="flex h-16 items-center justify-between px-6">

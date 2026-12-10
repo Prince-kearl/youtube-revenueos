@@ -60,7 +60,7 @@ export function CookieConsent() {
         className="relative rounded-2xl border border-white/10 p-6 text-white shadow-2xl sm:p-8"
         style={{
           background:
-            "radial-gradient(circle at 22% 20%, color-mix(in srgb, var(--primary) 35%, #0a1420) 0%, #0a1420 45%, #060b12 100%)",
+            "radial-gradient(circle at 22% 20%, color-mix(in srgb, var(--primary) 35%, #141414) 0%, #141414 45%, #0c0c0c 100%)",
         }}
       >
         <button
@@ -84,7 +84,7 @@ export function CookieConsent() {
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <button
             onClick={() => saveConsent("all")}
-            className="nav-glow-motion relative flex h-12 flex-1 items-center justify-center rounded-full bg-white px-6 text-sm font-bold uppercase tracking-wide text-[#0a1420] transition-transform hover:scale-[1.02]"
+            className="nav-glow-motion relative flex h-12 flex-1 items-center justify-center rounded-full bg-white px-6 text-sm font-bold uppercase tracking-wide text-[#0c0c0c] transition-transform hover:scale-[1.02]"
           >
             Accept All
           </button>
