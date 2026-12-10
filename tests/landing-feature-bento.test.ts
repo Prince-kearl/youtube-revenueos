@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const bento = readFileSync("src/components/landing/FeatureBento.tsx", "utf8");
 const landing = readFileSync("src/routes/landing.tsx", "utf8");
 const styles = readFileSync("src/styles.css", "utf8");
+const showcase = readFileSync("src/components/landing/HeroShowcase.tsx", "utf8");
 
 test("the landing page shows the feature bento right after the problem section", () => {
   assert.match(landing, /<ProblemSection \/>\s+<FeatureBento \/>/);
@@ -91,22 +92,22 @@ test("the contact form is labelled and reports a network failure", () => {
 test("the hero shows the product itself: one video's earnings, labelled as an example", () => {
   assert.doesNotMatch(landing, /landing_asset/, "the old stock artwork is gone");
   assert.match(landing, /<HeroShowcase \/>/);
-  assert.match(landing, /role="img"\s+aria-label=\{`Example: one YouTube video that earned/);
-  assert.match(landing, />\s*Example\s*</, "the figures are marked as an example");
+  assert.match(showcase, /role="img"\s+aria-label=\{`Example: one YouTube video that earned/);
+  assert.match(showcase, />\s*Example\s*</, "the figures are marked as an example");
   // Only things Tubify does: AdSense, brand deals, sales through a tracked /r/ link.
   for (const label of ["AdSense", "Brand deal", "Course sales via your link"])
-    assert.match(landing, new RegExp(`label: "${label}"`));
-  assert.match(landing, /\["preset", \d+\]/, "tracked /r/ links with their clicks");
+    assert.match(showcase, new RegExp(`label: "${label}"`));
+  assert.match(showcase, /\["preset", \d+\]/, "tracked /r/ links with their clicks");
   // Same visual language as the feature bento below it.
-  assert.match(landing, /border-white\/\[0\.08\] bg-\[#141414\]/);
+  assert.match(showcase, /border-white\/\[0\.08\] bg-\[#141414\]/);
   // The story loop starts only in the browser and never for reduced motion; the server renders
   // the finished state, and nothing that is there on first paint fades in from opacity 0.
   assert.match(
-    landing,
+    showcase,
     /function useShowcaseStory\(\) \{\s+const \[beat, setBeat\] = useState\(SHOWCASE_BEATS\.length - 1\);/,
   );
-  assert.match(landing, /prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
-  assert.equal((landing.match(/<AnimatePresence[^>]*initial=\{false\}/g) ?? []).length, 2);
+  assert.match(showcase, /prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
+  assert.equal((showcase.match(/<AnimatePresence[^>]*initial=\{false\}/g) ?? []).length, 2);
   assert.match(
     styles,
     /\.landing-shimmer,\s+\.landing-drift,\s+\.landing-bob \{\s+animation: none;/,
@@ -158,4 +159,21 @@ test("scroll reveals never leave content hidden", () => {
     /@supports \(animation-timeline: view\(\)\) \{\s+@media \(prefers-reduced-motion: no-preference\) \{\s+\.landing-reveal \{/,
   );
   assert.doesNotMatch(landing, /whileInView/);
+});
+
+test("the sign-in page uses the landing's dark style and shows the product", () => {
+  const signIn = readFileSync("src/routes/index.tsx", "utf8");
+  assert.match(signIn, /import \{ HeroShowcase \} from "@\/components\/landing\/HeroShowcase";/);
+  assert.match(signIn, /<HeroShowcase \/>/);
+  // Follows the app theme: light by default, near-black in dark mode; the product panel is
+  // dark in both.
+  assert.match(signIn, /bg-\[#f5f5f4\] text-\[#0c0c0c\][^"]*dark:bg-\[#0c0c0c\] dark:text-white/);
+  assert.match(signIn, /border-r border-white\/\[0\.06\] p-12 text-white lg:flex/);
+  // The form keeps its labels and every way in.
+  assert.match(signIn, /htmlFor="signin-email"/);
+  assert.match(signIn, /htmlFor="signin-password"/);
+  assert.match(signIn, /Continue with Google/);
+  assert.match(signIn, /to="\/forgot-password"/);
+  assert.match(signIn, /Resend confirmation email/);
+  assert.match(signIn, /Two-factor authentication/);
 });
