@@ -178,3 +178,20 @@ test("the sign-in page is one centred card that follows the theme", () => {
   assert.match(signIn, /<Link to="\/privacy"/);
   assert.match(signIn, /<Link to="\/terms"/);
 });
+
+test("the create-account page shares the sign-in page's centred card and theme", () => {
+  const signIn = readFileSync("src/routes/index.tsx", "utf8");
+  const signup = readFileSync("src/routes/signup.tsx", "utf8");
+  const shell =
+    /<main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-\[#f5f5f4\][^"]*dark:bg-\[#0c0c0c\] dark:text-white">/;
+  assert.match(signIn, shell);
+  assert.match(signup, shell);
+  const card = /rounded-\[20px\] border border-black\/\[0\.08\] bg-white[^"]*dark:bg-\[#141414\]/;
+  assert.match(signIn, card);
+  assert.match(signup, card);
+  // Every field has a label tied to it.
+  for (const id of ["signup-name", "signup-email", "signup-password", "signup-confirm-password"]) {
+    assert.match(signup, new RegExp(`htmlFor="${id}"`));
+    assert.match(signup, new RegExp(`id="${id}"`));
+  }
+});
