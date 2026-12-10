@@ -346,7 +346,7 @@ function Analytics() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">YouTube Analytics</h1>
         </div>
-        <div className="flex rounded-full bg-accent p-1 text-xs">
+        <div className="flex rounded-full border border-border bg-accent p-1 text-xs">
           {ranges.map((item) => (
             <button
               key={item}

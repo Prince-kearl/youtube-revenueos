@@ -259,7 +259,7 @@ function Audience() {
             >
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </button>
-            <div className="flex rounded-full bg-accent p-1 text-xs">
+            <div className="flex rounded-full border border-border bg-accent p-1 text-xs">
               {ranges.map((item) => (
                 <button
                   key={item}

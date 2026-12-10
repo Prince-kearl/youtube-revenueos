@@ -239,7 +239,7 @@ function BillingCheckout() {
         ) : (
           <div className="mt-8">
             <div className="flex justify-center">
-              <div className="inline-flex rounded-full bg-accent p-1 text-xs">
+              <div className="inline-flex rounded-full border border-border bg-accent p-1 text-xs">
                 {(["month", "year"] as const).map((i) => (
                   <button
                     key={i}

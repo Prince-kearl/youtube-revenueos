@@ -86,7 +86,7 @@ function Notifications() {
         )}
       </div>
 
-      <div className="mt-5 inline-flex rounded-full bg-accent p-1 text-sm">
+      <div className="mt-5 inline-flex rounded-full border border-border bg-accent p-1 text-sm">
         {(["active", "archived"] as const).map((t) => (
           <button
             key={t}

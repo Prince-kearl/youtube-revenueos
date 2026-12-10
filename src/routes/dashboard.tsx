@@ -1308,7 +1308,7 @@ function AudienceBreakdownCard({
         </span>
       </div>
 
-      <div className="mt-4 flex shrink-0 gap-1 rounded-full bg-accent/40 p-1 text-xs">
+      <div className="mt-4 flex shrink-0 gap-1 rounded-full border border-border bg-accent/40 p-1 text-xs">
         {AUDIENCE_TABS.map((t) => (
           <button
             key={t.key}

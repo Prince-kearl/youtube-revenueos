@@ -1521,7 +1521,7 @@ function AddVideo() {
               Let AI help write a better description, title, tags, and closing message — pick a tab
               below.
             </p>
-            <div className="mt-3 flex flex-wrap gap-1.5 rounded-xl bg-accent/40 p-1.5 text-sm">
+            <div className="mt-3 flex flex-wrap gap-1.5 rounded-xl border border-border bg-accent/40 p-1.5 text-sm">
               {optimizeTabs.map((tab) => (
                 <button
                   key={tab.key}
@@ -2451,7 +2451,7 @@ function InsightTabs({
       <div
         role="tablist"
         aria-label="Analysis findings"
-        className="flex gap-1 overflow-x-auto rounded-full bg-accent/50 p-1"
+        className="flex gap-1 overflow-x-auto rounded-full border border-border bg-accent/50 p-1"
       >
         {tabs.map((tab) => (
           <button

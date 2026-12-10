@@ -437,7 +437,7 @@ function Videos() {
 
       {/* With Pre-Publish hidden there is only one list, so no tabs. */}
       {PRE_PUBLISH_ENABLED && (
-        <div className="mt-4 inline-flex rounded-full bg-accent p-1 text-sm">
+        <div className="mt-4 inline-flex rounded-full border border-border bg-accent p-1 text-sm">
           <span className="rounded-full bg-primary px-3 py-1.5 font-medium text-primary-foreground">
             YouTube Videos
           </span>
