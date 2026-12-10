@@ -108,9 +108,11 @@ fi
 echo "roles: done ($(roles_skipped_count "$WORK/roles-err.txt") statements on Supabase-managed roles skipped)"
 
 echo "restoring schema and data (one transaction: all or nothing)…"
+# Empty tables' COPY blocks are skipped (see drop_empty_copies in lib.sh); every row is restored.
+drop_empty_copies "$DIR/supabase/data.sql" "$DIR/supabase/data-restore.sql" 2>/dev/null
 psql_run -X -q --single-transaction -v ON_ERROR_STOP=1 \
   --file "$SQL_DIR/schema.sql" \
-  --command 'SET session_replication_role = replica' --file "$SQL_DIR/data.sql" >/dev/null
+  --command 'SET session_replication_role = replica' --file "$SQL_DIR/data-restore.sql" >/dev/null
 echo "restored. Production's row counts, schema objects and grants at backup time are in row-counts.tsv,"
 echo "schema-objects.txt and grants.txt inside the backup (--extract-only). Storage policies"
 echo "(storage-policies.txt) and Storage FILES are not restored: see docs/DATABASE_BACKUPS.md."

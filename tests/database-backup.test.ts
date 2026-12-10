@@ -160,7 +160,7 @@ test("backup.sh encrypts first, then proves the ENCRYPTED file restores", () => 
   assert.match(backup, /SET session_replication_role = replica/);
   assert.match(backup, /roles_unexpected_errors "\$WORK\/roles-err\.txt"/);
   // nothing the restore or the counts print reaches the log: output discarded, errors sanitized
-  assert.match(backup, /--file \/dump\/data\.sql \\\n\s+>\/dev\/null 2>"\$WORK\/err\.txt"/);
+  assert.match(backup, /--file \/dump\/data-restore\.sql \\\n\s+>\/dev\/null 2>"\$WORK\/err\.txt"/);
   assert.doesNotMatch(backup, /cat "\$WORK\/counts|echo "\$mismatches"\s*$/m);
   // the restore target is the disposable local database only
   assert.match(backup, /LOCAL_DB="postgresql:\/\/postgres:postgres@127\.0\.0\.1:54322\/postgres"/);

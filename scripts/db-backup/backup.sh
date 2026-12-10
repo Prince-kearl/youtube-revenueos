@@ -365,10 +365,12 @@ unexpected="$(roles_unexpected_errors "$WORK/roles-err.txt")"
 echo "    roles: done ($(roles_skipped_count "$WORK/roles-err.txt") statements on Supabase-managed roles skipped)"
 
 step "Restoring schema and data (one transaction)"
+drop_empty_copies "$R/supabase/data.sql" "$R/supabase/data-restore.sql" 2>"$WORK/empty.txt"
+echo "    $(cat "$WORK/empty.txt") empty tables skipped (no rows to restore)"
 docker run --rm --network host -v "$R/supabase:/dump:ro" "$PG_IMAGE" \
   psql "$LOCAL_DB" -X -q --single-transaction -v ON_ERROR_STOP=1 \
   --file /dump/schema.sql \
-  --command 'SET session_replication_role = replica' --file /dump/data.sql \
+  --command 'SET session_replication_role = replica' --file /dump/data-restore.sql \
   >/dev/null 2>"$WORK/err.txt" ||
   fail "The backup did not restore: $(sanitize "$WORK/err.txt")"
 

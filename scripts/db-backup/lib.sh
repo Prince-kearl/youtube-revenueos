@@ -99,6 +99,19 @@ roles_skipped_count() {
   grep -cE "ERROR:" "$1" || true
 }
 
+# data.sql without its EMPTY "COPY … FROM stdin;" blocks (a COPY line followed directly by "\.").
+# pg_dump writes one for every table, empty or not, and a new Supabase project does not let its
+# postgres user write to some of Supabase's own internal tables (storage.buckets_vectors, for
+# one), so an empty block for one of those fails the whole restore. Skipping a block with no rows
+# loses nothing; a block WITH rows is always kept, so real data can never be dropped silently.
+drop_empty_copies() {
+  awk '
+    pending != "" { if ($0 == "\\.") { pending = ""; skipped++; next } print pending; pending = "" }
+    /^COPY .* FROM stdin;$/ { pending = $0; next }
+    { print }
+    END { if (pending != "") print pending; print skipped + 0 > "/dev/stderr" }' "$1" >"$2"
+}
+
 # A JSON string literal (for the manifest's few, controlled values).
 json_str() {
   local s="$1"

@@ -146,6 +146,13 @@ check "any other role error is reported" "roles_unexpected_errors '$T/roles-bad'
 : > "$T/roles-none"
 check "no role errors, nothing reported" "[ -z \"\$(roles_unexpected_errors '$T/roles-none')\" ] && [ \"\$(roles_skipped_count '$T/roles-none')\" = 0 ]"
 
+# Empty COPY blocks are dropped; blocks with rows are kept exactly.
+printf 'SET x = 1;\nCOPY "storage"."buckets_vectors" ("id") FROM stdin;\n\\.\nCOPY "public"."profiles" ("id", "email") FROM stdin;\n1\ta@b\n2\tc@d\n\\.\nCOPY "public"."empty" ("id") FROM stdin;\n\\.\n' > "$T/data.sql"
+skipped="$(drop_empty_copies "$T/data.sql" "$T/data-restore.sql" 2>&1 >/dev/null)"
+check "empty COPY blocks are skipped and counted" "[ '$skipped' = 2 ] && ! grep -q 'buckets_vectors\|empty' '$T/data-restore.sql'"
+check "every row of a non-empty table is kept" \
+  "[ \"\$(printf 'SET x = 1;\nCOPY \"public\".\"profiles\" (\"id\", \"email\") FROM stdin;\n1\ta@b\n2\tc@d\n\\\\.\n')\" = \"\$(cat '$T/data-restore.sql')\" ]"
+
 # Schema objects and grants compared by name.
 printf 'function public.a()\npolicy public.t.p\n' > "$T/cat-prod"
 printf 'policy public.t.p\nfunction public.a()\n' > "$T/cat-same"
