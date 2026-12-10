@@ -46,11 +46,11 @@ if [ -f "$FILE.sha256" ]; then
 fi
 
 WORK="$(mktemp -d)"
+# Always: after a successful --extract-only the folder is already empty (its contents were moved
+# to the folder asked for); after a failure it may hold decrypted files, which must not remain.
 cleanup() {
-  if [ "$MODE" = "restore" ]; then
-    find "$WORK" -type f -exec shred -u {} + 2>/dev/null || true
-    rm -rf "$WORK"
-  fi
+  find "$WORK" -type f -exec shred -u {} + 2>/dev/null || true
+  rm -rf "$WORK"
 }
 trap cleanup EXIT
 

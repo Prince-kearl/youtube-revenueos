@@ -119,9 +119,10 @@ retry() {
 }
 
 # psql / pg_dump 17 from the official image (the database is Postgres 17). The production
-# connection string is passed in the environment, never on a command line.
+# connection string is passed in the environment, never on a command line. It runs as this
+# script's user, so the files it writes (full.dump) can be shredded afterwards.
 pg() {
-  docker run --rm --network host -e DATABASE_URL -e PGCONNECT_TIMEOUT=30 \
+  docker run --rm --network host --user "$(id -u):$(id -g)" -e DATABASE_URL -e PGCONNECT_TIMEOUT=30 \
     -v "$WORK:/work" "$PG_IMAGE" "$@"
 }
 # A query against production ($1) or the disposable database (LOCAL): unaligned "a|b" rows.
@@ -308,7 +309,8 @@ M[encrypted_sha256]="$(cut -d' ' -f1 "$ENC.sha256")"
 echo "    encrypted: $NAME.tar.gz.gpg ($(du -h "$ENC" | cut -f1))"
 
 # The unencrypted dump is not needed any more: everything below works from the encrypted file.
-find "$WORK/$NAME" "$WORK/$NAME.tar.gz" -type f -exec shred -u {} +
+find "$WORK/$NAME" "$WORK/$NAME.tar.gz" -type f -exec shred -u {} + ||
+  fail "Could not destroy the unencrypted dump"
 rm -rf "${WORK:?}/$NAME"
 
 # ---- 3. prove the encrypted file restores ------------------------------------------------------

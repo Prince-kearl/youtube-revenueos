@@ -79,9 +79,11 @@ check "a damaged download is refused" "[ $rc -ne 0 ] && echo \"\$out\" | grep -q
 echo "changed" >> "$D/supabase/data.sql"
 tar -C "$W" -czf "$W/t.tar.gz" "$NAME"
 enc "$W/t.tar.gz" "$T/tampered.tar.gz.gpg"
-out="$(GNUPGHOME="$T/k" bash "$REPO/scripts/db-backup/restore.sh" "$T/tampered.tar.gz.gpg" --extract-only "$T/x4" 2>&1)"
+mkdir -p "$T/tmp4"
+out="$(TMPDIR="$T/tmp4" GNUPGHOME="$T/k" bash "$REPO/scripts/db-backup/restore.sh" "$T/tampered.tar.gz.gpg" --extract-only "$T/x4" 2>&1)"
 rc=$?
 check "a file changed after the backup was taken is refused" "[ $rc -ne 0 ] && echo \"\$out\" | grep -q 'does not match its recorded checksum'"
+check "and leaves no decrypted files behind" "[ -z \"\$(ls -A '$T/tmp4')\" ] && [ ! -e '$T/x4' ]"
 
 out="$(GNUPGHOME="$T/k" bash "$REPO/scripts/db-backup/restore.sh" "$T/out/$NAME.tar.gz.gpg" 2>&1)"
 rc=$?
