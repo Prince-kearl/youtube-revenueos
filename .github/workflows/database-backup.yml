@@ -4,11 +4,15 @@
 # This repository is public: its workflow logs and artifacts can be seen by any signed-in GitHub
 # user. So the backup is encrypted with a public key before it is uploaded (only the owner's
 # offline private key can read it), and the script prints no data, not even row counts.
+#
+# Every tool is pinned to an exact version (actions by commit SHA, the Supabase CLI by version), so
+# a new release cannot change or break the backup unnoticed. Update them deliberately, and let the
+# restore drill (database-backup-drill.yml) pass before merging.
 name: Database backup
 
 on:
   schedule:
-    - cron: "30 2 * * *" # every day at 02:30 UTC
+    - cron: "30 2 * * *" # every day at 02:30 UTC (GitHub may start it hours late)
   workflow_dispatch: # "Run workflow" in the Actions tab, for a backup on demand
 
 permissions:
@@ -22,28 +26,91 @@ jobs:
   backup:
     # Never on forks: they have no secret, and no business backing up this database.
     if: github.repository == 'Prince-kearl/youtube-revenueos'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      verified: ${{ steps.backup.outputs.verified }}
+      backup_name: ${{ steps.backup.outputs.backup_name }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: supabase/setup-cli@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          version: latest
+          persist-credentials: false
 
-      - name: Back up, prove it restores, encrypt
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Back up, encrypt, prove the encrypted file restores
         id: backup
+        timeout-minutes: 50
         env:
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
         run: bash scripts/db-backup/backup.sh "$RUNNER_TEMP/backup-out"
 
+      # Uploaded whenever an encrypted backup exists, even if its restore check failed (then the
+      # artifact is marked UNVERIFIED and the run still fails): an unverified encrypted backup is
+      # better than none. Only the encrypted file, its checksum and the non-sensitive manifest.
       - name: Keep the encrypted backup for 90 days
-        uses: actions/upload-artifact@v4
+        if: always() && steps.backup.outputs.encrypted == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.backup.outputs.backup_name }}
+          name: ${{ steps.backup.outputs.backup_name }}${{ steps.backup.outputs.verified != 'true' && '-UNVERIFIED' || '' }}
           path: |
             ${{ runner.temp }}/backup-out/*.tar.gz.gpg
             ${{ runner.temp }}/backup-out/*.tar.gz.gpg.sha256
+            ${{ runner.temp }}/backup-out/manifest.json
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
+
+      - name: Summary
+        if: always()
+        env:
+          VERIFIED: ${{ steps.backup.outputs.verified }}
+          NAME: ${{ steps.backup.outputs.backup_name }}
+        run: |
+          if [ "$VERIFIED" = "true" ]; then
+            echo "### ✅ Backup verified: \`$NAME\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "Encrypted, uploaded, and restored into a disposable database with every check passing. Details: manifest.json in the artifact." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$NAME" ]; then
+            echo "### ⚠️ Backup saved but its restore check FAILED: \`$NAME-UNVERIFIED\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### ❌ No backup was made this run" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Opens (or updates) one issue when a backup fails, and closes it when one succeeds, so a failure
+  # notifies the repository's watchers and stays visible until fixed. Never includes data.
+  report:
+    needs: backup
+    if: always() && github.repository == 'Prince-kearl/youtube-revenueos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the "needs attention" issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.backup.result }}
+          VERIFIED: ${{ needs.backup.outputs.verified }}
+          NAME: ${{ needs.backup.outputs.backup_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Database backup needs attention"
+          issue="$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          if [ "$RESULT" = "success" ] && [ "$VERIFIED" = "true" ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "Fixed: backup \`$NAME\` was made and its restore verified in $RUN_URL."
+            fi
+            exit 0
+          fi
+          body="The database backup run $RUN_URL did not produce a verified backup (result: $RESULT). Open the run for the failing step. How to fix and restore: docs/DATABASE_BACKUPS.md."
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

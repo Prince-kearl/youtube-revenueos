@@ -11,10 +11,18 @@
 # and psql 17 (or Docker, which is used when psql is not installed).
 #
 # Safety: it refuses a database that already has profiles (so it is never run over a live database
-# by mistake) unless --allow-nonempty is given, and it restores in ONE transaction: it either
-# completes or changes nothing. Unencrypted files are deleted when it ends (unless --extract-only).
+# by mistake) unless --allow-nonempty is given, and it restores the schema and data in ONE
+# transaction: they either complete or change nothing. Roles come first, statement by statement:
+# settings of the roles Supabase itself manages are skipped (a new project already has them and
+# its postgres user may not change them); any other role error stops the restore. Unencrypted
+# files are deleted when it ends (unless --extract-only).
 set -euo pipefail
+set +x # never trace: commands here carry the connection string
 umask 077
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+# roles_unexpected_errors, roles_skipped_count
+# shellcheck source=scripts/db-backup/lib.sh
+. "$REPO_ROOT/scripts/db-backup/lib.sh"
 
 FILE="${1:?usage: restore.sh <backup.tar.gz.gpg> [--extract-only <folder> | --allow-nonempty]}"
 MODE="restore"
@@ -58,7 +66,7 @@ DIR="$(find "$WORK" -mindepth 1 -maxdepth 1 -type d -name 'tubify-db-*' | head -
 (cd "$DIR" && sed -n '/^files:$/,$p' MANIFEST.txt | tail -n +2 | sha256sum -c --quiet -) \
   || { echo "A file in the backup does not match its recorded checksum."; exit 1; }
 echo "contents: ok"
-sed -n '1,5p' "$DIR/MANIFEST.txt"
+sed -n '1,/^files:$/p' "$DIR/MANIFEST.txt" | sed '$d'
 
 if [ "$MODE" = "extract" ]; then
   mkdir -p "$EXTRACT_TO"
@@ -89,8 +97,20 @@ if [ "$existing" != "0" ] && [ "$ALLOW_NONEMPTY" != "1" ]; then
   exit 1
 fi
 
-echo "restoring (one transaction: all or nothing)…"
+echo "restoring roles…"
+psql_run -X -q --file "$SQL_DIR/roles.sql" >/dev/null 2>"$WORK/roles-err.txt" || true
+unexpected="$(roles_unexpected_errors "$WORK/roles-err.txt")"
+if [ -n "$unexpected" ]; then
+  echo "Roles did not restore:"
+  echo "$unexpected"
+  exit 1
+fi
+echo "roles: done ($(roles_skipped_count "$WORK/roles-err.txt") statements on Supabase-managed roles skipped)"
+
+echo "restoring schema and data (one transaction: all or nothing)…"
 psql_run -X -q --single-transaction -v ON_ERROR_STOP=1 \
-  --file "$SQL_DIR/roles.sql" --file "$SQL_DIR/schema.sql" \
+  --file "$SQL_DIR/schema.sql" \
   --command 'SET session_replication_role = replica' --file "$SQL_DIR/data.sql" >/dev/null
-echo "restored. Row counts at backup time are in row-counts.tsv inside the backup (--extract-only)."
+echo "restored. Production's row counts, schema objects and grants at backup time are in row-counts.tsv,"
+echo "schema-objects.txt and grants.txt inside the backup (--extract-only). Storage policies"
+echo "(storage-policies.txt) and Storage FILES are not restored: see docs/DATABASE_BACKUPS.md."

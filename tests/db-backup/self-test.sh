@@ -102,5 +102,63 @@ s="$(sanitize "$T/err")"
 check "a database error is logged without its values" \
   "echo \"\$s\" | grep -q 'duplicate key' && ! echo \"\$s\" | grep -qE 'jane|example\.com|profiles_email_key'"
 
+# Connection details never reach the public log through an error message.
+printf 'pg_dump: error: connection to server at "aws-0-eu-west-2.pooler.supabase.com" (13.40.1.2), port 5432 failed: FATAL:  password authentication failed for user "postgres.abcdefghijklmnop"\n' > "$T/err2"
+printf 'error: could not connect to postgresql://postgres.abcdefghijklmnop:S3cretPass@db.abcdefghijklmnop.supabase.co:5432/postgres password=S3cretPass\n' > "$T/err3"
+s="$(sanitize "$T/err2") $(sanitize "$T/err3")"
+check "connection errors are logged without host, IP, user, URL or password" \
+  "echo \"\$s\" | grep -q 'authentication failed' && ! echo \"\$s\" | grep -qE 'pooler\.supabase|13\.40|abcdefghijklmnop|S3cretPass|postgresql://'"
+printf 'Started supabase local development setup.\nanon key: eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.abc123\nDB URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres\nservice_role key = sb_secret_123\n' > "$T/start"
+s="$(local_tail "$T/start")"
+check "local tool output is shown without keys, JWTs or URLs" \
+  "echo \"\$s\" | grep -q 'Started supabase' && ! echo \"\$s\" | grep -qE 'eyJ|postgresql://|sb_secret_123'"
+
+# The backup is encrypted to the owner's key AND a throwaway key; the throwaway key decrypts it.
+mkdir -p "$T/eph" && chmod 700 "$T/eph"
+GNUPGHOME="$T/eph" gpg --batch --quiet --pinentry-mode loopback --passphrase '' \
+  --quick-gen-key "restore test <t@example.invalid>" future-default default 1d >/dev/null 2>&1
+GNUPGHOME="$T/eph" gpg --batch --armor --export > "$T/eph.asc" 2>/dev/null
+REPO_KEY="$REPO/.github/backup/backup-public-key.asc"
+GNUPGHOME="$T/eph" gpg --batch --yes --quiet --trust-model always --personal-cipher-preferences "AES256 AES192 AES" \
+  --recipient-file "$REPO_KEY" --recipient-file "$T/eph.asc" --output "$T/two.gpg" --encrypt "$W/$NAME.tar.gz" 2>/dev/null
+check "a backup encrypted to two keys is public-key encrypted and integrity protected" "GNUPGHOME='$T/eph' is_public_key_encrypted '$T/two.gpg'"
+check "it is encrypted to the owner's backup key" "GNUPGHOME='$T/eph' is_encrypted_to '$T/two.gpg' '$REPO_KEY'"
+check "a file encrypted only to another key is not" "! GNUPGHOME='$T/e' is_encrypted_to '$T/out/$NAME.tar.gz.gpg' '$REPO_KEY'"
+GNUPGHOME="$T/eph" gpg --batch --verbose --decrypt --output "$T/two.tar.gz" "$T/two.gpg" 2>"$T/two.log"
+check "the throwaway key decrypts it to the exact original" "cmp -s '$T/two.tar.gz' '$W/$NAME.tar.gz'"
+check "with AES-256" "grep -q AES256 '$T/two.log'"
+GNUPGHOME="$T/eph" gpgconf --kill all >/dev/null 2>&1 || true
+cp "$T/two.gpg" "$T/two-tampered.gpg"
+printf '\x00\x00\x00' | dd of="$T/two-tampered.gpg" bs=1 seek=400 conv=notrunc 2>/dev/null
+mkdir -p "$T/eph2" && cp -r "$T/eph/." "$T/eph2/" 2>/dev/null
+GNUPGHOME="$T/eph2" gpg --batch --quiet --decrypt --output "$T/tampered.out" "$T/two-tampered.gpg" >/dev/null 2>&1
+rc=$?
+check "a tampered encrypted file fails to decrypt" "[ $rc -ne 0 ]"
+GNUPGHOME="$T/eph2" gpgconf --kill all >/dev/null 2>&1 || true
+
+# Roles: Supabase-managed roles are skipped, anything else fails the restore.
+printf 'psql:/dump/roles.sql:13: ERROR:  "authenticator" is a reserved role, only superusers can modify it\npsql:/dump/roles.sql:14: ERROR:  role "anon" already exists\n' > "$T/roles-ok"
+printf 'psql:/dump/roles.sql:13: ERROR:  "authenticator" is a reserved role, only superusers can modify it\npsql:/dump/roles.sql:20: ERROR:  syntax error at or near "CREAT"\n' > "$T/roles-bad"
+check "reserved-role statements are skipped" "[ -z \"\$(roles_unexpected_errors '$T/roles-ok')\" ] && [ \"\$(roles_skipped_count '$T/roles-ok')\" = 2 ]"
+check "any other role error is reported" "roles_unexpected_errors '$T/roles-bad' | grep -q 'syntax error'"
+: > "$T/roles-none"
+check "no role errors, nothing reported" "[ -z \"\$(roles_unexpected_errors '$T/roles-none')\" ] && [ \"\$(roles_skipped_count '$T/roles-none')\" = 0 ]"
+
+# Schema objects and grants compared by name.
+printf 'function public.a()\npolicy public.t.p\n' > "$T/cat-prod"
+printf 'policy public.t.p\nfunction public.a()\n' > "$T/cat-same"
+printf 'function public.a()\ntable public.t authenticated SELECT\n' > "$T/cat-diff"
+check "identical schema objects pass" "[ -z \"\$(compare_catalogs '$T/cat-prod' '$T/cat-same')\" ]"
+check "a missing and an extra object are both reported" \
+  "[ \"\$(compare_catalogs '$T/cat-prod' '$T/cat-diff' | tr '\n' '|')\" = 'missing: policy public.t.p|extra: table public.t authenticated SELECT|' ]"
+
+# manifest.json: valid JSON, only the allowed fields.
+write_manifest "$T/manifest.json" backup_id=tubify-db-x taken_utc=2026-01-01T000000Z commit_sha=abc encrypted_bytes=123 \
+  encrypted_sha256=deadbeef restore_result=passed row_counts='passed (3 tables)' restore_detail='say "hi"' cipher=AES-256
+check "the manifest is valid JSON" "node -e 'const m=JSON.parse(require(\"fs\").readFileSync(process.argv[1],\"utf8\")); if (m.encrypted_bytes!==123||m.verification.restore_result!==\"passed\"||m.verification.detail!==\"say \\\"hi\\\"\") process.exit(1)' '$T/manifest.json'"
+check "it lists what the backup does not cover" "grep -q 'Storage bucket FILES' '$T/manifest.json' && grep -q 'Vault' '$T/manifest.json'"
+check "it refuses fields it does not know (no counts or data can be added)" \
+  "! write_manifest '$T/m2.json' row_count_profiles=5 2>/dev/null"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

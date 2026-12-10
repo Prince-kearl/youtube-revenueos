@@ -1,0 +1,68 @@
+# Catches a backup that silently did not happen: the nightly run was skipped, delayed for more than
+# a day, disabled (GitHub disables scheduled workflows after 60 days without commits), or has not
+# produced a VERIFIED backup recently. It then opens (or updates) the same "Database backup needs
+# attention" issue the backup workflow uses, which notifies the repository's watchers.
+# It reads only workflow run metadata: no database access, no secrets.
+name: Database backup watchdog
+
+on:
+  schedule:
+    - cron: "0 20 * * *" # every day at 20:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup-watchdog
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: github.repository == 'Prince-kearl/youtube-revenueos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Check the last verified backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MAX_AGE_HOURS: "36"
+        run: |
+          set -euo pipefail
+          title="Database backup needs attention"
+          problem=""
+          state="$(gh api "repos/$GH_REPO/actions/workflows/database-backup.yml" --jq .state)"
+          [ "$state" = "active" ] || problem="The Database backup workflow is $state: re-enable it under Actions → Database backup."
+          # The newest successful run on main: a run only succeeds when its backup's restore was verified.
+          last="$(gh run list --workflow database-backup.yml --branch main --status success --limit 1 \
+            --json createdAt,url --jq '.[0] // empty | .createdAt + " " + .url')"
+          if [ -z "$last" ]; then
+            problem="${problem:+$problem }There has never been a verified database backup."
+            echo "### ❌ Last verified backup: none" >> "$GITHUB_STEP_SUMMARY"
+          else
+            at="${last%% *}"
+            url="${last#* }"
+            age=$(( ($(date -u +%s) - $(date -u -d "$at" +%s)) / 3600 ))
+            echo "### Last verified backup: $at ($age h ago) — $url" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$age" -gt "$MAX_AGE_HOURS" ]; then
+              problem="${problem:+$problem }The last verified database backup is $age hours old ($url)."
+            fi
+          fi
+          issue="$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -1)"
+          if [ -z "$problem" ]; then
+            echo "Backups are current."
+            exit 0
+          fi
+          echo "::error::$problem"
+          body="$problem See docs/DATABASE_BACKUPS.md. (Database backup watchdog)"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
+          exit 1

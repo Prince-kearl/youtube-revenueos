@@ -1,0 +1,98 @@
+# Restore drill: runs the real backup script (scripts/db-backup/backup.sh) end to end against a
+# disposable database built from this repository's migrations and a few fake users. That exercises
+# the pinned Supabase CLI, the dump, the encryption, the decryption, the restore and every restore
+# check without touching production. It runs whenever the backup tooling, its workflows or the
+# migrations change, so a change that would break the nightly backup is caught before it merges.
+#
+# No secrets: there is no production access here. Only the drill's manifest.json is uploaded.
+name: Database backup drill
+
+on:
+  push:
+    paths:
+      - "scripts/db-backup/**"
+      - "tests/db-backup/**"
+      - ".github/workflows/database-backup*.yml"
+      - ".github/backup/**"
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup-drill-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Tooling self-test
+        run: bash tests/db-backup/self-test.sh
+
+      - name: Start a source database with the app's migrations
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source"
+          supabase init </dev/null >/dev/null 2>&1 || true
+          cfg=supabase/config.jsonc
+          [ -f "$cfg" ] || cfg=supabase/config.toml
+          # A different project and port from the verification database backup.sh starts (54322).
+          sed -i -E 's/("?project_id"?[[:space:]]*[:=][[:space:]]*)"[^"]*"/\1"drill-source"/; s/54322/55432/; s/54320/55430/' "$cfg"
+          cp -r "$GITHUB_WORKSPACE/supabase/migrations" supabase/
+          supabase db start
+          supabase migration up --include-all
+          psql_src() { docker run --rm --network host postgres:17 psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -X -q -v ON_ERROR_STOP=1 "$@"; }
+          # Fake users (the signup trigger creates their profiles and workspaces).
+          for i in 1 2 3; do
+            psql_src -c "insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+              values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', 'drill$i@example.invalid', '{\"full_name\":\"Drill $i\"}', '{}', now(), now())"
+          done
+          # What the production role dump carries: a setting on a Supabase-managed role, which a
+          # restore cannot change (the cause of the November 2026 failures). Set as supabase_admin.
+          docker run --rm --network host -e PGPASSWORD=postgres postgres:17 \
+            psql -h 127.0.0.1 -p 55432 -U supabase_admin -d postgres -X -q \
+            -c "alter role authenticator set statement_timeout = '8s'" \
+            && echo "reserved-role setting added" || echo "::warning::could not add the reserved-role setting"
+
+      - name: Run the backup script against it
+        id: backup
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/postgres
+        run: bash scripts/db-backup/backup.sh "$RUNNER_TEMP/drill-out"
+
+      - name: Check the manifest
+        if: always() && steps.backup.outputs.encrypted == 'true'
+        run: |
+          m="$RUNNER_TEMP/drill-out/manifest.json"
+          python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); v=m["verification"]; print(json.dumps(v, indent=2)); sys.exit(0 if v["restore_result"]=="passed" else 1)' "$m"
+          # The manifest is public: it must hold no counts of rows and no data.
+          if grep -qE 'example\.invalid|Drill [0-9]|postgres:postgres|127\.0\.0\.1' "$m"; then
+            echo "::error::manifest.json contains data or a connection detail"; exit 1
+          fi
+
+      - name: Upload the drill manifest (no data)
+        if: always() && steps.backup.outputs.encrypted == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drill-manifest-${{ github.run_id }}
+          path: ${{ runner.temp }}/drill-out/manifest.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Stop the source database
+        if: always()
+        run: cd "$RUNNER_TEMP/source" && supabase stop --no-backup || true
