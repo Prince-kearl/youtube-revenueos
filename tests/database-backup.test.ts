@@ -159,6 +159,8 @@ test("backup.sh encrypts first, then proves the ENCRYPTED file restores", () => 
   assert.match(backup, /--single-transaction -v ON_ERROR_STOP=1/);
   assert.match(backup, /SET session_replication_role = replica/);
   assert.match(backup, /roles_unexpected_errors "\$WORK\/roles-err\.txt"/);
+  // privileges: Supabase's grant-everything defaults are switched off before the schema is created
+  assert.match(backup, /--file \/dump\/restore-prelude\.sql --file \/dump\/schema\.sql/);
   // nothing the restore or the counts print reaches the log: output discarded, errors sanitized
   assert.match(backup, /--file \/dump\/data-restore\.sql \\\n\s+>\/dev\/null 2>"\$WORK\/err\.txt"/);
   assert.doesNotMatch(backup, /cat "\$WORK\/counts|echo "\$mismatches"\s*$/m);
@@ -175,13 +177,14 @@ test("backup.sh encrypts first, then proves the ENCRYPTED file restores", () => 
   // production is only read: every statement sent to it is a select
   assert.doesNotMatch(
     backup,
-    /q PROD "(?!select|\$(COUNT|CATALOG|GRANTS|APP_TRIGGERS|STORAGE_POLICY)_SQL)/,
+    /q PROD "(?!select|\$(COUNT|CATALOG|GRANTS|APP_TRIGGERS|DEFAULT_ACL|STORAGE_POLICY)_SQL)/,
   );
   for (const name of [
     "COUNT_SQL",
     "CATALOG_SQL",
     "GRANTS_SQL",
     "APP_TRIGGERS_SQL",
+    "DEFAULT_ACL_SQL",
     "STORAGE_POLICY_SQL",
   ]) {
     // string literals (e.g. the 'CREATE OR REPLACE TRIGGER' text it outputs) are not statements
@@ -209,6 +212,7 @@ test("restore.sh refuses a database that already has data, and restores all-or-n
   assert.match(restore, /--single-transaction -v ON_ERROR_STOP=1/);
   assert.match(restore, /sha256sum -c/);
   assert.match(restore, /roles_unexpected_errors/);
+  assert.match(restore, /--file "\$SQL_DIR\/restore-prelude\.sql" --file "\$SQL_DIR\/schema\.sql"/);
   assert.match(restore, /^set \+x/m);
 });
 

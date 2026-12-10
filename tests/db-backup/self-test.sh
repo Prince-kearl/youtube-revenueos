@@ -153,6 +153,11 @@ check "empty COPY blocks are skipped and counted" "[ '$skipped' = 2 ] && ! grep 
 check "every row of a non-empty table is kept" \
   "[ \"\$(printf 'SET x = 1;\nCOPY \"public\".\"profiles\" (\"id\", \"email\") FROM stdin;\n1\ta@b\n2\tc@d\n\\\\.\n')\" = \"\$(cat '$T/data-restore.sql')\" ]"
 
+# The restore prelude switches off every grant-everything default for the API roles.
+p="$(restore_prelude_sql)"
+check "the restore prelude revokes default grants on tables, sequences and functions, in public and globally" \
+  "[ \"\$(echo \"\$p\" | grep -c '^ALTER DEFAULT PRIVILEGES FOR ROLE postgres .*REVOKE ALL ON \(TABLES\|SEQUENCES\|FUNCTIONS\) FROM anon, authenticated, service_role;\$')\" = 6 ]"
+
 # Schema objects and grants compared by name.
 printf 'function public.a()\npolicy public.t.p\n' > "$T/cat-prod"
 printf 'policy public.t.p\nfunction public.a()\n' > "$T/cat-same"

@@ -193,6 +193,14 @@ APP_TRIGGERS_SQL="select replace(pg_get_triggerdef(t.oid), 'CREATE TRIGGER ', 'C
   where not t.tgisinternal and t.tgconstraint = 0 and n.nspname <> 'public' and fn.nspname = 'public'
 order by 1"
 
+# Default privileges of postgres (what new objects are granted). Compared, but only warned about:
+# the restore deliberately switches Supabase's grant-everything defaults off (restore_prelude_sql).
+DEFAULT_ACL_SQL="select 'default ' || coalesce(n.nspname, '*') || ' ' || d.defaclobjtype::text || ' ' || coalesce(r.rolname, 'PUBLIC') || ' ' || a.privilege_type
+  from pg_default_acl d left join pg_namespace n on n.oid = d.defaclnamespace join pg_roles o on o.oid = d.defaclrole
+  cross join lateral aclexplode(d.defaclacl) a left join pg_roles r on r.oid = a.grantee
+  where o.rolname = 'postgres'
+order by 1"
+
 # Storage's row-level security policies (who may read which uploaded file). Checked, but only
 # warned about: Supabase manages the storage schema, and a new project re-creates its own.
 STORAGE_POLICY_SQL="select policyname || ' ' || cmd from pg_policies where schemaname = 'storage' order by 1"
@@ -226,6 +234,8 @@ retry q PROD "$GRANTS_SQL" >"$WORK/grants-prod.txt" 2>"$WORK/err.txt" ||
   fail "Could not read production's grants: $(sanitize "$WORK/err.txt")"
 retry q PROD "select extname from pg_extension order by 1" >"$WORK/extensions-prod.txt" 2>"$WORK/err.txt" ||
   fail "Could not read production's extensions: $(sanitize "$WORK/err.txt")"
+retry q PROD "$DEFAULT_ACL_SQL" >"$WORK/default-acl-prod.txt" 2>"$WORK/err.txt" ||
+  fail "Could not read production's default privileges: $(sanitize "$WORK/err.txt")"
 retry q PROD "$STORAGE_POLICY_SQL" >"$WORK/storage-policies-prod.txt" 2>"$WORK/err.txt" ||
   fail "Could not read production's Storage policies: $(sanitize "$WORK/err.txt")"
 
@@ -380,11 +390,12 @@ unexpected="$(roles_unexpected_errors "$WORK/roles-err.txt")"
 echo "    roles: done ($(roles_skipped_count "$WORK/roles-err.txt") statements on Supabase-managed roles skipped)"
 
 step "Restoring schema and data (one transaction)"
+restore_prelude_sql >"$R/supabase/restore-prelude.sql"
 drop_empty_copies "$R/supabase/data.sql" "$R/supabase/data-restore.sql" 2>"$WORK/empty.txt"
 echo "    $(cat "$WORK/empty.txt") empty tables skipped (no rows to restore)"
 docker run --rm --network host -v "$R/supabase:/dump:ro" "$PG_IMAGE" \
   psql "$LOCAL_DB" -X -q --single-transaction -v ON_ERROR_STOP=1 \
-  --file /dump/schema.sql --file /dump/app-triggers.sql \
+  --file /dump/restore-prelude.sql --file /dump/schema.sql --file /dump/app-triggers.sql \
   --command 'SET session_replication_role = replica' --file /dump/data-restore.sql \
   >/dev/null 2>"$WORK/err.txt" ||
   fail "The backup did not restore: $(sanitize "$WORK/err.txt")"
@@ -427,6 +438,10 @@ if [ -n "$diff_grants" ]; then
 fi
 M[grants]="passed"
 echo "    privileges: identical to production"
+q LOCAL "$DEFAULT_ACL_SQL" >"$WORK/default-acl-restored.txt" 2>/dev/null || true
+diff_defaults="$(compare_catalogs "$WORK/default-acl-prod.txt" "$WORK/default-acl-restored.txt" | wc -l | tr -d ' ')"
+[ "$diff_defaults" = "0" ] ||
+  warn "$diff_defaults default-privilege entries differ from production: objects created after a restore may need explicit grants"
 
 step "Checking every foreign key"
 printf '%s\n' "$FK_SQL" | docker run --rm -i --network host "$PG_IMAGE" \

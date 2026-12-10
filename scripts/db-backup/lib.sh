@@ -112,6 +112,21 @@ drop_empty_copies() {
     END { if (pending != "") print pending; print skipped + 0 > "/dev/stderr" }' "$1" >"$2"
 }
 
+# SQL run first in the restore transaction. A Supabase database grants every new table, sequence
+# and function in public to anon, authenticated and service_role by default; pg_dump assumes plain
+# Postgres defaults, so its REVOKEs would not undo those grants and a restore would WIDEN access
+# (anon could execute the admin functions). Switching those default grants off makes every
+# restored object get exactly the privileges the dump records — production's.
+restore_prelude_sql() {
+  local scope kind
+  echo "-- Restore prelude (scripts/db-backup/lib.sh): restored objects get only the dump's privileges."
+  for scope in "IN SCHEMA public " ""; do
+    for kind in TABLES SEQUENCES FUNCTIONS; do
+      echo "ALTER DEFAULT PRIVILEGES FOR ROLE postgres ${scope}REVOKE ALL ON $kind FROM anon, authenticated, service_role;"
+    done
+  done
+}
+
 # A JSON string literal (for the manifest's few, controlled values).
 json_str() {
   local s="$1"
