@@ -4,10 +4,14 @@ import { readFileSync } from "node:fs";
 
 const bento = readFileSync("src/components/landing/FeatureBento.tsx", "utf8");
 const landing = readFileSync("src/routes/landing.tsx", "utf8");
+const styles = readFileSync("src/styles.css", "utf8");
 
 test("the landing page shows the feature bento right after the problem section", () => {
   assert.match(landing, /<ProblemSection \/>\s+<FeatureBento \/>/);
-  assert.match(landing, /import \{ FeatureBento \} from "@\/components\/landing\/FeatureBento";/);
+  assert.match(
+    landing,
+    /import \{ FeatureBento, Tile \} from "@\/components\/landing\/FeatureBento";/,
+  );
 });
 
 test("the bento: headline, two calls to action, eight real tools and the closing line", () => {
@@ -92,8 +96,66 @@ test("the hero shows the product itself: one video's earnings, labelled as an ex
   // Only things Tubify does: AdSense, brand deals, sales through a tracked /r/ link.
   for (const label of ["AdSense", "Brand deal", "Course sales via your link"])
     assert.match(landing, new RegExp(`label: "${label}"`));
-  assert.match(landing, /\/r\/preset/);
-  // Visible from the first paint: no fade-in that could stay stuck at opacity 0.
-  assert.match(landing, /initial=\{false\}/);
-  assert.doesNotMatch(landing, /initial=\{reduce \? false : \{ opacity: 0/);
+  assert.match(landing, /\["preset", \d+\]/, "tracked /r/ links with their clicks");
+  // Same visual language as the feature bento below it.
+  assert.match(landing, /border-white\/\[0\.08\] bg-\[#141414\]/);
+  // The story loop starts only in the browser and never for reduced motion; the server renders
+  // the finished state, and nothing that is there on first paint fades in from opacity 0.
+  assert.match(
+    landing,
+    /function useShowcaseStory\(\) \{\s+const \[beat, setBeat\] = useState\(SHOWCASE_BEATS\.length - 1\);/,
+  );
+  assert.match(landing, /prefers-reduced-motion: reduce\)"\)\.matches\) return;/);
+  assert.equal((landing.match(/<AnimatePresence[^>]*initial=\{false\}/g) ?? []).length, 2);
+  assert.match(
+    styles,
+    /\.landing-shimmer,\s+\.landing-drift,\s+\.landing-bob \{\s+animation: none;/,
+  );
+});
+
+test("the problem tiles use the feature bento's tile and keep the admin-edited wording", () => {
+  assert.match(
+    landing,
+    /import \{ FeatureBento, Tile \} from "@\/components\/landing\/FeatureBento"/,
+  );
+  assert.match(landing, /content\.problemItems\.map\(/);
+  assert.match(landing, /title=\{it\.title\}/);
+  assert.match(landing, /\{it\.desc\}/);
+});
+
+test("every section below the hero shares the bento's dark style and keeps admin wording", () => {
+  for (const section of [
+    "ContentMarqueeSection",
+    "ProductShowcase",
+    "HowItWorks",
+    "BuiltForCreators",
+    "FaqSection",
+    "ContactSection",
+  ]) {
+    const body = landing.slice(landing.indexOf(`function ${section}()`));
+    assert.match(body.slice(0, 4000), /DARK_SECTION/, `${section} uses the dark section`);
+    assert.match(body.slice(0, 4000), /<SectionHeader /, `${section} uses the shared header`);
+  }
+  for (const field of [
+    "showcaseHeading",
+    "howItWorksHeading",
+    "creatorsHeading",
+    "faqHeading",
+    "contactHeading",
+    "finalCtaHeading",
+  ])
+    assert.match(landing, new RegExp(`content\\.${field}`));
+  // The app mockup is drawn in the same dark style, not a light screen dropped into it.
+  const mockup = landing.slice(landing.indexOf("function DashboardMockup()"));
+  assert.match(mockup.slice(0, 600), /bg-\[#0e0e0e\] text-left text-white/);
+  assert.doesNotMatch(mockup.slice(0, 5000), /bg-card|text-muted-foreground|border-border/);
+});
+
+test("scroll reveals never leave content hidden", () => {
+  // Only where scroll timelines exist (otherwise no animation at all), never for reduced motion.
+  assert.match(
+    styles,
+    /@supports \(animation-timeline: view\(\)\) \{\s+@media \(prefers-reduced-motion: no-preference\) \{\s+\.landing-reveal \{/,
+  );
+  assert.doesNotMatch(landing, /whileInView/);
 });

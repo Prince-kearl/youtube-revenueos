@@ -1,8 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
+  Check,
+  MousePointer2,
   Play,
   Youtube,
   Twitter,
@@ -46,7 +48,7 @@ import { AreaChart, Area, PieChart, Pie, Cell, ResponsiveContainer } from "recha
 import { useSiteContent } from "@/lib/stores";
 import { BRAND } from "@/lib/brand";
 import { CookieConsent } from "@/components/CookieConsent";
-import { FeatureBento } from "@/components/landing/FeatureBento";
+import { FeatureBento, Tile } from "@/components/landing/FeatureBento";
 
 export const Route = createFileRoute("/landing")({
   component: Landing,
@@ -404,9 +406,11 @@ const MOCKUP_VIDEOS = [
 
 function DashboardMockup() {
   const gradientId = useId();
+  const panel = "rounded-[12px] border border-white/[0.08] bg-[#141414]";
+  const label = "font-mono text-[9px] uppercase tracking-wider text-white/40";
   return (
-    <div className="flex overflow-hidden rounded-[var(--card-radius)] border border-border bg-background text-left">
-      <div className="hidden w-36 shrink-0 border-r border-border bg-card p-3 sm:block">
+    <div className="flex overflow-hidden rounded-[12px] border border-white/[0.06] bg-[#0e0e0e] text-left text-white">
+      <div className="hidden w-40 shrink-0 border-r border-white/[0.06] bg-[#111111] p-3 sm:block">
         <div className="flex items-center px-1">
           <img src={BRAND.wordmark} alt="Tubify" width={480} height={248} className="h-6 w-auto" />
         </div>
@@ -414,7 +418,7 @@ function DashboardMockup() {
           {MOCKUP_NAV.map((n) => (
             <div
               key={n.label}
-              className={`flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[10px] font-medium ${n.active ? "bg-primary/10 text-primary" : "text-muted-foreground"}`}
+              className={`flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[10px] font-medium ${n.active ? "bg-primary/15 text-primary" : "text-white/50"}`}
             >
               <n.icon className="h-3 w-3 shrink-0" /> <span className="truncate">{n.label}</span>
             </div>
@@ -425,33 +429,30 @@ function DashboardMockup() {
       <div className="min-w-0 flex-1 p-4">
         <div className="flex items-center justify-between">
           <p className="text-xs font-semibold">Dashboard Overview</p>
-          <span className="rounded-md border border-border px-2 py-0.5 text-[9px] text-muted-foreground">
+          <span className="rounded-md border border-white/10 px-2 py-0.5 font-mono text-[9px] text-white/50">
             Jun 12 – Jul 12
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {MOCKUP_STATS.map((s) => (
-            <div
-              key={s.label}
-              className="rounded-[var(--card-radius)] border border-border bg-card p-2.5"
-            >
-              <p className="text-[9px] text-muted-foreground">{s.label}</p>
-              <p className="mt-0.5 text-sm font-bold">{s.value}</p>
-              <p className="mt-0.5 text-[9px] font-medium text-success">↗ {s.change}</p>
+            <div key={s.label} className={`${panel} p-2.5`}>
+              <p className={label}>{s.label}</p>
+              <p className="mt-1 text-sm font-semibold tracking-tight">{s.value}</p>
+              <p className="mt-0.5 font-mono text-[9px] text-success">↗ {s.change}</p>
             </div>
           ))}
         </div>
 
         <div className="mt-2 grid grid-cols-3 gap-2">
-          <div className="col-span-2 rounded-[var(--card-radius)] border border-border bg-card p-2.5">
-            <p className="text-[9px] font-medium text-muted-foreground">Revenue Over Time</p>
-            <div className="mt-1 h-16">
+          <div className={`col-span-2 ${panel} p-2.5`}>
+            <p className={label}>Revenue over time</p>
+            <div className="mt-1 h-20">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={MOCKUP_REVENUE_TREND}>
                   <defs>
                     <linearGradient id={`${gradientId}-revenue`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.35} />
+                      <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.4} />
                       <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
@@ -461,23 +462,26 @@ function DashboardMockup() {
                     stroke="var(--color-primary)"
                     strokeWidth={2}
                     fill={`url(#${gradientId}-revenue)`}
+                    animationDuration={1600}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           </div>
-          <div className="rounded-[var(--card-radius)] border border-border bg-card p-2.5">
-            <p className="text-[9px] font-medium text-muted-foreground">Traffic Sources</p>
-            <div className="mt-1 h-16">
+          <div className={`${panel} p-2.5`}>
+            <p className={label}>Traffic sources</p>
+            <div className="mt-1 h-20">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={MOCKUP_TRAFFIC}
                     dataKey="pct"
                     nameKey="label"
-                    innerRadius="55%"
+                    innerRadius="58%"
                     outerRadius="100%"
-                    strokeWidth={1}
+                    stroke="#141414"
+                    strokeWidth={2}
+                    animationDuration={1400}
                   >
                     {MOCKUP_TRAFFIC.map((t) => (
                       <Cell key={t.label} fill={t.color} />
@@ -489,14 +493,15 @@ function DashboardMockup() {
           </div>
         </div>
 
-        <div className="mt-2 rounded-[var(--card-radius)] border border-border bg-card p-2.5">
-          <p className="text-[9px] font-medium text-muted-foreground">Top Performing Videos</p>
+        <div className={`mt-2 ${panel} p-2.5`}>
+          <p className={label}>Top performing videos</p>
           <div className="mt-1.5 space-y-1.5">
-            {MOCKUP_VIDEOS.map((v) => (
-              <div key={v.title} className="flex items-center justify-between gap-2 text-[9px]">
-                <span className="min-w-0 flex-1 truncate font-medium">{v.title}</span>
-                <span className="shrink-0 text-muted-foreground">{v.views}</span>
-                <span className="shrink-0 font-semibold text-success">{v.revenue}</span>
+            {MOCKUP_VIDEOS.map((v, i) => (
+              <div key={v.title} className="flex items-center justify-between gap-2 text-[10px]">
+                <span className="w-3 shrink-0 font-mono text-white/30">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate font-medium text-white/80">{v.title}</span>
+                <span className="shrink-0 font-mono text-white/40">{v.views}</span>
+                <span className="shrink-0 font-mono font-semibold text-primary">{v.revenue}</span>
               </div>
             ))}
           </div>
@@ -507,184 +512,232 @@ function DashboardMockup() {
 }
 
 // ============ HERO SHOWCASE ============
-// Built from the app's own interface instead of a stock image, and telling the one story a
-// creator recognises: what a single video actually earned — AdSense, a brand deal and sales from
-// a tracked link — plus a comment answered automatically and a description written by the AI.
-// Every part is something Tubify really does; the figures are labelled as an example.
-// Decorative to assistive technology except for one description of the whole scene.
+// A small bento in the same language as the feature grid further down (dark tiles, thin
+// borders, mono labels, dot matrices), telling one short story on a loop: a viewer asks for a
+// link, Tubify replies with a tracked /r/ link, and the click lands in Link Tracking. Every part
+// is something Tubify really does; the figures are labelled as an example. Decorative to
+// assistive technology except for one description of the whole scene.
+// The server renders the finished state (reply sent) and the loop only starts in the browser, so
+// nothing is ever invisible before it runs; for reduced motion it never starts.
 
 const SHOWCASE_SOURCES = [
-  { label: "AdSense", amount: 612, color: "#3b82f6" },
-  { label: "Brand deal", amount: 1200, color: "var(--primary)" },
-  { label: "Course sales via your link", amount: 674, color: "#f59e0b" },
+  { label: "AdSense", amount: 612 },
+  { label: "Brand deal", amount: 1200 },
+  { label: "Course sales via your link", amount: 674 },
 ];
 const SHOWCASE_TOTAL = SHOWCASE_SOURCES.reduce((sum, s) => sum + s.amount, 0);
+const SHOWCASE_LINKS = [
+  ["course", 318],
+  ["preset", 151],
+  ["merch", 88],
+] as const;
+// Weekly earnings as dot columns, the latest weeks in the brand colour.
+const SHOWCASE_WEEKS = [2, 3, 2, 3, 4, 3, 4, 5, 4, 6, 7, 9, 8, 10];
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
-/**
- * A gentle float, off for anyone who prefers reduced motion. Visible from the first paint (no
- * fade-in): the page is rendered on the server, so a starting opacity of 0 would stay stuck for
- * anyone whose browser never runs the animation.
- */
-function Float({
+/** The story's beats and how long each stays on screen (ms). */
+const SHOWCASE_BEATS = [
+  { phase: "asked", ms: 1400 },
+  { phase: "typing", ms: 1600 },
+  { phase: "replied", ms: 3200 },
+] as const;
+type ShowcasePhase = (typeof SHOWCASE_BEATS)[number]["phase"];
+
+function useShowcaseStory() {
+  const [beat, setBeat] = useState(SHOWCASE_BEATS.length - 1);
+  const [clicks, setClicks] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let current = SHOWCASE_BEATS.length - 1;
+    let timer: ReturnType<typeof setTimeout>;
+    const advance = () => {
+      current = (current + 1) % SHOWCASE_BEATS.length;
+      setBeat(current);
+      if (SHOWCASE_BEATS[current].phase === "replied") setClicks((c) => c + 1);
+      timer = setTimeout(advance, SHOWCASE_BEATS[current].ms);
+    };
+    timer = setTimeout(advance, 2400);
+    return () => clearTimeout(timer);
+  }, []);
+  return { phase: SHOWCASE_BEATS[beat].phase as ShowcasePhase, clicks };
+}
+
+function ShowcaseTile({
+  icon: Icon,
+  title,
   children,
-  delay = 0,
-  className,
+  className = "",
 }: {
+  icon: typeof BarChart3;
+  title: string;
   children: React.ReactNode;
-  delay?: number;
   className?: string;
 }) {
-  const reduce = useReducedMotion();
   return (
-    <motion.div
-      className={className}
-      initial={false}
-      animate={reduce ? { y: 0 } : { y: [0, -6, 0] }}
-      transition={
-        reduce ? { duration: 0 } : { duration: 6, delay, repeat: Infinity, ease: "easeInOut" }
-      }
+    <div
+      className={`landing-tile relative overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#141414] text-left ${className}`}
     >
+      <p className="relative z-10 flex items-center gap-2 px-5 pt-4 text-[13px] font-semibold text-white">
+        <Icon className="h-3.5 w-3.5 text-white/70" />
+        {title}
+      </p>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
+const bubbleMotion = {
+  initial: { opacity: 0, y: 8, scale: 0.96 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: -4, transition: { duration: 0.2 } },
+  transition: { type: "spring", stiffness: 320, damping: 24 },
+} as const;
+
 function HeroShowcase() {
+  const { phase, clicks } = useShowcaseStory();
+  // The click from the reply lands on /r/preset a moment after it is sent.
+  const presetLit = phase === "replied" && clicks > 0;
   return (
     <div
       role="img"
-      aria-label={`Example: one YouTube video that earned ${usd(SHOWCASE_TOTAL)} — ${SHOWCASE_SOURCES.map((s) => `${usd(s.amount)} from ${s.label.toLowerCase()}`).join(", ")} — with a viewer's comment answered automatically and a description written by AI.`}
-      className="relative mx-auto w-full max-w-[34rem] pb-4 pt-6 sm:pt-10"
+      aria-label={`Example: one YouTube video that earned ${usd(SHOWCASE_TOTAL)} — ${SHOWCASE_SOURCES.map((s) => `${usd(s.amount)} from ${s.label.toLowerCase()}`).join(", ")} — the links in its description with the clicks each got, and a viewer's question answered in the lead inbox with a tracked link.`}
+      className="relative mx-auto w-full max-w-[34rem]"
     >
-      {/* A soft brand-coloured glow behind the cards, so they sit in the scene. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[80%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, color-mix(in srgb, var(--primary) 35%, transparent) 0%, transparent 70%)",
-        }}
-      />
-
-      <div aria-hidden="true">
-        {/* Connected to YouTube */}
-        <Float delay={0.2} className="absolute right-2 top-0 z-20 sm:-right-2">
-          <span className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white shadow-lg backdrop-blur-xl">
-            <Youtube className="h-4 w-4 text-[#ff0033]" />
-            Synced with YouTube
-            <span className="h-2 w-2 rounded-full bg-success" />
+      <div aria-hidden="true" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* What the video earned */}
+        <ShowcaseTile icon={BarChart3} title="Revenue per video" className="sm:col-span-2">
+          <span className="absolute right-4 top-4 rounded-full border border-white/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white/40">
+            Example
           </span>
-        </Float>
-
-        {/* The video and what it earned */}
-        <Float className="relative z-10">
-          <div className="rounded-[22px] bg-white p-4 text-left text-[#0f172a] shadow-2xl ring-1 ring-black/5 sm:p-5 sm:pb-9">
-            <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
-              <span className="flex items-center gap-1.5">
-                Video earnings
-                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
-                  Example
-                </span>
-              </span>
-              <span>Last 28 days</span>
+          <div className="flex items-end justify-between gap-4 px-5 pb-5 pt-3">
+            <div className="min-w-0">
+              <p className="truncate text-[12px] text-white/50">
+                I Edited 10x Faster — My Full Workflow
+              </p>
+              <p className="mt-1 text-3xl font-semibold tracking-tight text-white">
+                {usd(SHOWCASE_TOTAL)}
+              </p>
+              <ul className="mt-3 space-y-1.5 text-[12px] text-white/80">
+                {SHOWCASE_SOURCES.map((source) => (
+                  <li key={source.label} className="flex items-center gap-2">
+                    <Check className="h-3.5 w-3.5 shrink-0 text-white/60" />
+                    <span className="truncate">{source.label}</span>
+                    <span className="font-mono text-white/45">{usd(source.amount)}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-
-            <div className="mt-3 flex items-center gap-3">
-              <div className="relative grid h-16 w-28 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-[#1e293b] via-[#7c2d12] to-[#ef4444]">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-white/90">
-                  <Play className="ml-0.5 h-3.5 w-3.5 text-[#ef4444]" fill="currentColor" />
-                </span>
-                <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1 text-[9px] font-medium text-white">
-                  12:48
-                </span>
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">
-                  I Edited 10x Faster — My Full Workflow
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">48.2K views · 3 weeks ago</p>
-              </div>
+            <div className="hidden shrink-0 items-end gap-[6px] sm:flex">
+              {SHOWCASE_WEEKS.map((v, c) => {
+                const latest = c >= SHOWCASE_WEEKS.length - 4;
+                return (
+                  <div key={c} className="flex flex-col-reverse gap-[5px]">
+                    {Array.from({ length: 10 }).map((_, r) => (
+                      <span
+                        key={r}
+                        className={`block h-[5px] w-[5px] rounded-full ${latest && r < v ? "landing-shimmer" : ""}`}
+                        style={{
+                          background:
+                            r < v
+                              ? latest
+                                ? "var(--primary)"
+                                : "rgba(255,255,255,0.45)"
+                              : "rgba(255,255,255,0.08)",
+                          // A wave rising up the newest weeks.
+                          animationDelay: latest ? `${r * 120 + c * 60}ms` : undefined,
+                        }}
+                      />
+                    ))}
+                  </div>
+                );
+              })}
             </div>
-
-            <div className="mt-4 flex items-end justify-between gap-3">
-              <div>
-                <p className="text-3xl font-bold tracking-tight">{usd(SHOWCASE_TOTAL)}</p>
-                <p className="text-[11px] text-slate-500">earned by this one video</p>
-              </div>
-              <span className="mb-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-600">
-                +{usd(SHOWCASE_TOTAL - SHOWCASE_SOURCES[0].amount)} beyond AdSense
-              </span>
-            </div>
-
-            <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-slate-100">
-              {SHOWCASE_SOURCES.map((source) => (
-                <span
-                  key={source.label}
-                  className="h-full"
-                  style={{
-                    width: `${(source.amount / SHOWCASE_TOTAL) * 100}%`,
-                    background: source.color,
-                  }}
-                />
-              ))}
-            </div>
-            <ul className="mt-3 space-y-1.5">
-              {SHOWCASE_SOURCES.map((source) => (
-                <li key={source.label} className="flex items-center gap-2 text-xs">
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ background: source.color }}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-slate-600">{source.label}</span>
-                  <span className="font-semibold">{usd(source.amount)}</span>
-                </li>
-              ))}
-            </ul>
           </div>
-        </Float>
+        </ShowcaseTile>
 
-        {/* Under the earnings card, tucked just beneath its edge: a comment answered
-            automatically (the commenter kept as a lead), and the AI-written description with its
-            tracked link. Side by side so neither ever covers the earnings. */}
-        <div className="relative z-20 -mt-5 hidden grid-cols-2 gap-3 px-3 sm:grid">
-          <Float delay={0.8}>
-            <div className="h-full rounded-2xl bg-white p-3 text-left text-[#0f172a] shadow-xl ring-1 ring-black/5">
-              <div className="flex items-start gap-2">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-amber-100 text-[10px] font-semibold text-amber-700">
-                  MK
-                </span>
-                <p className="rounded-xl rounded-tl-sm bg-slate-100 px-2.5 py-1.5 text-[11px] leading-snug">
-                  Where can I get your editing preset? 🙏
-                </p>
-              </div>
-              <p className="ml-8 mt-1.5 rounded-xl rounded-tr-sm bg-primary px-2.5 py-1.5 text-[11px] leading-snug text-primary-foreground">
-                Here you go: yourlink.com/r/preset 🎬
-              </p>
-              <p className="mt-2 flex items-center gap-1 text-[10px] font-medium text-emerald-600">
-                <MessageSquare className="h-3 w-3" /> Auto-replied · Lead added
-              </p>
-            </div>
-          </Float>
-          <Float delay={1.4}>
-            <div className="flex h-full flex-col rounded-2xl border border-white/10 bg-[#0f1a2b]/90 p-3 text-left text-white shadow-xl backdrop-blur-xl">
-              <p className="flex items-center gap-1.5 text-[11px] font-semibold">
-                <Sparkles className="h-3.5 w-3.5 text-primary" /> AI description
-              </p>
-              <div className="mt-2 space-y-1.5">
-                <span className="block h-1.5 w-[92%] rounded-full bg-white/15" />
-                <span className="block h-1.5 w-[78%] rounded-full bg-white/15" />
-                <span className="block h-1.5 w-[64%] rounded-full bg-white/15" />
-              </div>
-              <p className="mt-auto flex items-center justify-between rounded-lg bg-white/5 px-2 py-1 pt-1 font-mono text-[10px]">
-                <span className="flex items-center gap-1 text-white/80">
-                  <Link2 className="h-3 w-3" /> /r/course
-                </span>
-                <span className="text-white">318 clicks</span>
-              </p>
-            </div>
-          </Float>
-        </div>
+        {/* Which links got the clicks — /r/preset lights up when the reply's click arrives */}
+        <ShowcaseTile icon={Link2} title="Link Tracking" className="min-h-[170px]">
+          <div className="absolute inset-x-0 bottom-4 space-y-2">
+            {SHOWCASE_LINKS.map(([slug, base]) => {
+              const lit = slug === "preset" && presetLit;
+              const count = slug === "preset" ? base + clicks : base;
+              return (
+                <div
+                  key={slug}
+                  className={`flex items-center gap-2 border-t border-white/[0.06] px-5 pt-2 transition-colors duration-500 ${lit ? "bg-primary/[0.07]" : ""}`}
+                >
+                  <span
+                    className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] transition-colors duration-500 ${lit ? "border-primary/50 text-primary" : "border-white/10 text-white/45"}`}
+                  >
+                    /r/{slug}
+                  </span>
+                  <span className="h-px flex-1 border-t border-dashed border-white/15" />
+                  <span className="relative h-4 overflow-hidden font-mono text-[11px] text-white/80">
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.span
+                        key={count}
+                        className={`block ${lit ? "text-primary" : ""}`}
+                        initial={{ y: 12, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: -12, opacity: 0 }}
+                        transition={{ duration: 0.35 }}
+                      >
+                        {count}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </ShowcaseTile>
+
+        {/* A viewer's question, answered with a tracked link */}
+        <ShowcaseTile icon={Inbox} title="Lead Inbox" className="hidden min-h-[170px] sm:block">
+          <div
+            className="absolute inset-0 top-10"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)",
+              backgroundSize: "18px 18px",
+            }}
+          >
+            <AnimatePresence initial={false}>
+              <motion.p
+                key="question"
+                {...bubbleMotion}
+                className="absolute left-4 top-3 max-w-[80%] rounded-[12px] rounded-tl-[4px] border border-white/10 bg-[#1b1b1b] px-2.5 py-1.5 text-[11px] leading-snug text-white/75"
+              >
+                Where can I get your preset? 🙏
+              </motion.p>
+              {phase === "typing" && (
+                <motion.div
+                  key="typing"
+                  {...bubbleMotion}
+                  className="absolute right-4 top-[52px] flex h-7 w-14 items-center justify-center gap-1 rounded-full bg-primary"
+                >
+                  {[0, 1, 2].map((d) => (
+                    <span
+                      key={d}
+                      className="h-1.5 w-1.5 animate-pulse rounded-full bg-white"
+                      style={{ animationDelay: `${d * 160}ms` }}
+                    />
+                  ))}
+                </motion.div>
+              )}
+              {phase === "replied" && (
+                <motion.p
+                  key="reply"
+                  {...bubbleMotion}
+                  className="absolute right-4 top-[52px] max-w-[80%] rounded-[12px] rounded-tr-[4px] bg-primary px-2.5 py-1.5 text-[11px] leading-snug text-white"
+                >
+                  Here you go: <span className="font-mono">/r/preset</span> 🎬
+                </motion.p>
+              )}
+            </AnimatePresence>
+            <MousePointer2 className="landing-drift absolute bottom-[14%] left-[14%] h-5 w-5 fill-white/10 text-white/60" />
+          </div>
+        </ShowcaseTile>
       </div>
     </div>
   );
@@ -692,47 +745,184 @@ function HeroShowcase() {
 
 const PROBLEM_ICONS = [TrendingUp, MessageSquare, DollarSign];
 
+/** Studio's numbers: views and watch time are there, revenue per video is a question mark. */
+function ViewsNotRevenueArt() {
+  const rows = [
+    { label: "Views", value: "48.2K", width: "88%" },
+    { label: "Watch time", value: "2.1K h", width: "64%" },
+  ];
+  return (
+    <div className="absolute inset-x-6 bottom-6 space-y-3">
+      {rows.map((row) => (
+        <div key={row.label}>
+          <div className="flex justify-between font-mono text-[10px] text-white/45">
+            <span>{row.label}</span>
+            <span className="text-white/75">{row.value}</span>
+          </div>
+          <span
+            className="mt-1 block h-1.5 rounded-full bg-white/25"
+            style={{ width: row.width }}
+          />
+        </div>
+      ))}
+      <div>
+        <div className="flex justify-between font-mono text-[10px] text-white/45">
+          <span>Revenue for this video</span>
+          <span className="landing-shimmer text-primary">?</span>
+        </div>
+        <span className="mt-1 block h-1.5 rounded-full border border-dashed border-primary/50" />
+      </div>
+    </div>
+  );
+}
+
+/** Unanswered comments stacking up. */
+function CommentsPileArt() {
+  const comments = ["link please?", "@sam_edits where's the preset", "price??"];
+  return (
+    <div className="absolute inset-x-6 bottom-6">
+      <span className="absolute -top-3 right-0 z-10 rounded-full bg-primary px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+        38 unanswered
+      </span>
+      <div className="space-y-1.5">
+        {comments.map((text, i) => (
+          <p
+            key={text}
+            className="landing-bob w-fit max-w-full truncate rounded-[10px] rounded-tl-[3px] border border-white/[0.08] bg-white/[0.04] px-2.5 py-1.5 text-[11px] text-white/60"
+            style={{ marginLeft: `${i * 14}px`, animationDelay: `${i * 400}ms` }}
+          >
+            {text}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Deals and payouts scattered across tools. */
+function ScatteredToolsArt() {
+  const tools = [
+    { name: "Sheets", x: "0%", y: "0px" },
+    { name: "Email", x: "38%", y: "10px" },
+    { name: "Notes", x: "70%", y: "-4px" },
+    { name: "DMs", x: "14%", y: "44px" },
+    { name: "PayPal", x: "54%", y: "52px" },
+  ];
+  return (
+    <div className="absolute inset-x-6 bottom-6 h-[86px]">
+      {tools.map((tool, i) => (
+        <span
+          key={tool.name}
+          className="landing-bob absolute rounded-[8px] border border-white/10 bg-[#1b1b1b] px-2.5 py-1 font-mono text-[10px] text-white/55"
+          style={{ left: tool.x, top: tool.y, animationDelay: `${i * 300}ms` }}
+        >
+          {tool.name}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const PROBLEM_ART = [ViewsNotRevenueArt, CommentsPileArt, ScatteredToolsArt];
+
 function ProblemSection() {
   const [content] = useSiteContent();
   return (
-    <section className="mx-auto max-w-5xl px-6 py-16">
-      <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
-        {content.problemHeading}
-      </h2>
-      <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-3">
-        {content.problemItems.map((it, i) => {
-          const Icon = PROBLEM_ICONS[i] ?? TrendingUp;
-          return (
-            <div
-              key={i}
-              className="rounded-[var(--card-radius)] border-2 border-foreground/10 bg-white p-6"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Icon className="h-5 w-5" />
-              </span>
-              <p className="mt-4 font-semibold">{it.title}</p>
-              <p className="mt-1.5 text-sm text-muted-foreground">{it.desc}</p>
-            </div>
-          );
-        })}
+    <section className="bg-[#0c0c0c] pt-20 text-white sm:pt-24">
+      <div className="mx-auto max-w-6xl px-6">
+        <SectionHeader kicker="The problem" heading={content.problemHeading} />
+        <div className="landing-reveal mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {content.problemItems.map((it, i) => {
+            const Art = PROBLEM_ART[i];
+            return (
+              <Tile
+                key={i}
+                icon={PROBLEM_ICONS[i] ?? TrendingUp}
+                title={it.title}
+                className="landing-tile min-h-[300px]"
+                art={Art ? <Art /> : undefined}
+              >
+                {it.desc}
+              </Tile>
+            );
+          })}
+        </div>
       </div>
     </section>
+  );
+}
+
+// ============ SECTIONS BELOW THE FEATURE BENTO ============
+// One visual language down the whole page, the feature bento's: near-black sections, #141414
+// tiles with thin white borders, a mono kicker over a left-aligned heading, white for the key
+// words and white/55 for the rest. Wording that the Admin content editor controls stays in
+// useSiteContent. Headers and grids rise in as they scroll into view (CSS scroll timeline only,
+// see .landing-reveal in styles.css: never hidden where it is unsupported or motion is reduced).
+
+const DARK_SECTION = "bg-[#0c0c0c] py-12 text-white sm:py-14";
+const GRID_LINES = {
+  backgroundImage:
+    "linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)",
+  backgroundSize: "18px 18px",
+};
+
+function SectionHeader({
+  kicker,
+  icon: Icon,
+  heading,
+  children,
+}: {
+  kicker: string;
+  icon?: typeof Sparkles;
+  heading: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className={`landing-reveal ${children ? "grid gap-6 lg:grid-cols-2 lg:items-end" : ""}`}>
+      <div>
+        <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">
+          {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
+          {kicker}
+        </p>
+        <h2 className="mt-3 max-w-2xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
+          {heading}
+        </h2>
+      </div>
+      {children && (
+        <p className="max-w-md text-[15px] leading-relaxed text-white/55 lg:justify-self-end">
+          {children}
+        </p>
+      )}
+    </div>
   );
 }
 
 function ProductShowcase() {
   const [content] = useSiteContent();
   return (
-    <section id="product" className="mx-auto max-w-5xl scroll-mt-28 px-6 py-16 text-center">
-      <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-        {content.showcaseBadge}
-      </span>
-      <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-        {content.showcaseHeading}
-      </h2>
-      <p className="mx-auto mt-3 max-w-xl text-muted-foreground">{content.showcaseSubtext}</p>
-      <div className="mt-10 rounded-[var(--card-radius)] border-2 border-foreground/10 bg-white p-3">
-        <DashboardMockup />
+    <section id="product" className={`scroll-mt-28 ${DARK_SECTION}`}>
+      <div className="mx-auto max-w-6xl px-6">
+        <SectionHeader kicker={content.showcaseBadge} heading={content.showcaseHeading}>
+          {content.showcaseSubtext}
+        </SectionHeader>
+        <div className="landing-reveal relative isolate mt-10">
+          <div
+            aria-hidden="true"
+            className="landing-glow pointer-events-none absolute inset-x-[10%] -bottom-8 top-[15%] -z-10 rounded-full blur-3xl"
+            style={{
+              background:
+                "radial-gradient(circle, color-mix(in srgb, var(--primary) 40%, transparent) 0%, transparent 70%)",
+            }}
+          />
+          <div className="rounded-[16px] border border-white/[0.08] bg-[#141414] p-2 sm:p-3">
+            <div className="flex items-center gap-1.5 px-2 pb-2.5 pt-1" aria-hidden="true">
+              {[0, 1, 2].map((d) => (
+                <span key={d} className="h-2.5 w-2.5 rounded-full bg-white/15" />
+              ))}
+            </div>
+            <DashboardMockup />
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -740,35 +930,47 @@ function ProductShowcase() {
 
 const HOW_IT_WORKS_ICONS = [Youtube, Sparkles, MessageSquare, DollarSign];
 
+/** Where this step sits in the journey: a progress strip and its number. */
+function StepArt({ step, total }: { step: number; total: number }) {
+  return (
+    <div className="absolute inset-x-6 bottom-6 flex items-end justify-between">
+      <div className="flex gap-1.5">
+        {Array.from({ length: total }).map((_, k) => (
+          <span
+            key={k}
+            className={`h-1.5 w-7 rounded-full ${k <= step ? "bg-primary" : "bg-white/10"} ${k === step ? "landing-shimmer" : ""}`}
+          />
+        ))}
+      </div>
+      <span className="font-mono text-5xl font-semibold leading-none text-white/[0.08]">
+        {String(step + 1).padStart(2, "0")}
+      </span>
+    </div>
+  );
+}
+
 function HowItWorks() {
   const [content] = useSiteContent();
+  const steps = content.howItWorksSteps;
   return (
-    <section id="how-it-works" className="mx-auto max-w-5xl scroll-mt-28 px-6 py-16">
-      <h2 className="text-center text-3xl font-bold tracking-tight sm:text-4xl">
-        {content.howItWorksHeading}
-      </h2>
-      <p className="mt-3 text-center text-muted-foreground">{content.howItWorksSubtitle}</p>
-      <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
-        {content.howItWorksSteps.map((s, i) => {
-          const Icon = HOW_IT_WORKS_ICONS[i] ?? Sparkles;
-          return (
-            <div
+    <section id="how-it-works" className={`scroll-mt-28 ${DARK_SECTION}`}>
+      <div className="mx-auto max-w-6xl px-6">
+        <SectionHeader kicker="How it works" heading={content.howItWorksHeading}>
+          {content.howItWorksSubtitle}
+        </SectionHeader>
+        <div className="landing-reveal mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((s, i) => (
+            <Tile
               key={i}
-              className="rounded-[var(--card-radius)] border-2 border-foreground/10 bg-white p-6"
+              icon={HOW_IT_WORKS_ICONS[i] ?? Sparkles}
+              title={s.title}
+              className="landing-tile min-h-[240px]"
+              art={<StepArt step={i} total={steps.length} />}
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-                  {i + 1}
-                </span>
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Icon className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-4 font-semibold">{s.title}</p>
-              <p className="mt-1.5 text-sm text-muted-foreground">{s.desc}</p>
-            </div>
-          );
-        })}
+              {s.desc}
+            </Tile>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -781,28 +983,54 @@ function BuiltForCreators() {
     { name: "Jamie Rivera", role: "Setter", leads: 96, revenue: "$18,200" },
     { name: "Sam Patel", role: "Setter", leads: 61, revenue: "$9,600" },
   ];
+  const mostLeads = Math.max(...rows.map((r) => r.leads));
   return (
-    <section className="bg-[#060b12] py-20 text-background">
-      <div className="mx-auto max-w-4xl px-6 text-center">
-        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{content.creatorsHeading}</h2>
-        <p className="mx-auto mt-3 max-w-xl text-background/60">{content.creatorsSubtitle}</p>
-        <div className="mx-auto mt-10 grid max-w-2xl grid-cols-1 gap-4 text-left sm:grid-cols-3">
-          {rows.map((r) => (
+    <section className={DARK_SECTION}>
+      <div className="mx-auto max-w-6xl px-6">
+        <SectionHeader kicker="Your team" icon={Users2} heading={content.creatorsHeading}>
+          {content.creatorsSubtitle}
+        </SectionHeader>
+        <div className="landing-reveal mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {rows.map((r, i) => (
             <div
               key={r.name}
-              className="rounded-[var(--card-radius)] border-2 border-white/10 bg-white/5 p-5"
+              className="landing-tile rounded-[14px] border border-white/[0.08] bg-[#141414] p-5"
             >
-              <p className="font-medium">{r.name}</p>
-              <p className="text-xs text-background/50">{r.role}</p>
-              <div className="mt-4 flex items-end justify-between">
-                <div>
-                  <p className="text-[11px] uppercase tracking-wide text-background/40">Leads</p>
-                  <p className="mt-0.5 font-semibold text-background/80">{r.leads}</p>
+              <div className="flex items-center gap-3">
+                <span
+                  className={`grid h-9 w-9 place-items-center rounded-full text-xs font-semibold ${i === 0 ? "bg-primary text-white" : "bg-white/10 text-white/70"}`}
+                >
+                  {r.name
+                    .split(" ")
+                    .map((part) => part[0])
+                    .join("")}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-white">{r.name}</p>
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-white/40">
+                    {r.role}
+                  </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-[11px] uppercase tracking-wide text-background/40">Revenue</p>
-                  <p className="mt-0.5 font-semibold text-success">{r.revenue}</p>
-                </div>
+              </div>
+              <p className="mt-5 font-mono text-[10px] uppercase tracking-wider text-white/40">
+                Revenue driven
+              </p>
+              <p className="mt-1 text-2xl font-semibold tracking-tight text-white">{r.revenue}</p>
+              <div className="mt-4 flex items-center justify-between font-mono text-[10px] text-white/45">
+                <span className="uppercase tracking-wider">Leads</span>
+                <span className="text-white/80">{r.leads}</span>
+              </div>
+              <div className="mt-1.5 flex gap-[3px]" aria-hidden="true">
+                {Array.from({ length: 24 }).map((_, k) => (
+                  <span
+                    key={k}
+                    className="h-[5px] w-[5px] rounded-full"
+                    style={{
+                      background:
+                        k / 24 < r.leads / mostLeads ? "var(--primary)" : "rgba(255,255,255,0.1)",
+                    }}
+                  />
+                ))}
               </div>
             </div>
           ))}
@@ -815,32 +1043,37 @@ function BuiltForCreators() {
 function FaqSection() {
   const [content] = useSiteContent();
   return (
-    <section id="faq" className="mx-auto max-w-3xl scroll-mt-28 px-6 py-16">
-      <span className="mx-auto flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-        FAQ
-      </span>
-      <h2 className="mt-4 text-center text-3xl font-bold tracking-tight sm:text-4xl">
-        {content.faqHeading}
-      </h2>
-      <Accordion
-        type="single"
-        collapsible
-        className="mt-8 rounded-[var(--card-radius)] border-2 border-foreground/10 bg-white px-2"
-      >
-        {content.faqs.map((f, i) => (
-          <AccordionItem key={i} value={`item-${i}`} className="last:border-0">
-            <AccordionTrigger className="px-4 text-left text-sm font-medium hover:no-underline">
-              {f.q}
-            </AccordionTrigger>
-            <AccordionContent className="px-4 text-sm text-muted-foreground">
-              {f.a}
-            </AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
+    <section id="faq" className={`scroll-mt-28 ${DARK_SECTION}`}>
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-6 lg:grid-cols-[1fr_1.5fr]">
+        <SectionHeader kicker="FAQ" heading={content.faqHeading} />
+        <Accordion
+          type="single"
+          collapsible
+          className="landing-reveal rounded-[14px] border border-white/[0.08] bg-[#141414] px-2"
+        >
+          {content.faqs.map((f, i) => (
+            <AccordionItem
+              key={i}
+              value={`item-${i}`}
+              className="border-white/[0.06] last:border-0"
+            >
+              <AccordionTrigger className="px-4 text-left text-sm font-medium text-white hover:no-underline [&>svg]:text-white/50">
+                {f.q}
+              </AccordionTrigger>
+              <AccordionContent className="px-4 text-sm leading-relaxed text-white/55">
+                {f.a}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
     </section>
   );
 }
+
+const CONTACT_FIELD =
+  "w-full rounded-[var(--input-radius)] border border-white/10 bg-white/[0.03] px-3 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:border-primary";
+const CONTACT_LABEL = "mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-white/45";
 
 function ContactSection() {
   const [content] = useSiteContent();
@@ -882,97 +1115,87 @@ function ContactSection() {
   };
 
   return (
-    <section id="contact" className="mx-auto max-w-2xl scroll-mt-28 px-6 py-16">
-      <span className="mx-auto flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-        <LifeBuoy className="h-3.5 w-3.5" /> Contact
-      </span>
-      <h2 className="mt-4 text-center text-3xl font-bold tracking-tight sm:text-4xl">
-        {content.contactHeading}
-      </h2>
-      <p className="mx-auto mt-3 max-w-md text-center text-muted-foreground">
-        {content.contactSubheading}
-      </p>
+    <section id="contact" className={`scroll-mt-28 ${DARK_SECTION}`}>
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-6 lg:grid-cols-[1fr_1.5fr]">
+        <div>
+          <SectionHeader kicker="Contact" icon={LifeBuoy} heading={content.contactHeading} />
+          <p className="landing-reveal mt-4 max-w-md text-[15px] leading-relaxed text-white/55">
+            {content.contactSubheading}
+          </p>
+        </div>
 
-      <div className="mt-8 rounded-[var(--card-radius)] border-2 border-foreground/10 bg-white p-6 sm:p-8">
-        {sent ? (
-          <div className="py-6 text-center">
-            <p className="font-semibold">Message sent.</p>
-            <p className="mt-1 text-sm text-muted-foreground">We'll get back to you at {email}.</p>
-            <button
-              onClick={() => {
-                setSent(false);
-                setName("");
-                setEmail("");
-                setMessage("");
-              }}
-              className="mt-4 text-sm font-medium text-primary hover:underline"
-            >
-              Send another message
-            </button>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="relative space-y-4">
-            <HoneypotField value={trap} onChange={setTrap} />
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="contact-name"
-                  className="mb-1.5 block text-xs font-medium text-muted-foreground"
-                >
-                  Name
-                </label>
-                <input
-                  id="contact-name"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  className="h-11 w-full rounded-[var(--input-radius)] border border-border bg-accent/10 px-3 text-sm outline-none focus:border-primary"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="contact-email"
-                  className="mb-1.5 block text-xs font-medium text-muted-foreground"
-                >
-                  Email
-                </label>
-                <input
-                  id="contact-email"
-                  autoComplete="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className="h-11 w-full rounded-[var(--input-radius)] border border-border bg-accent/10 px-3 text-sm outline-none focus:border-primary"
-                />
-              </div>
-            </div>
-            <div>
-              <label
-                htmlFor="contact-message"
-                className="mb-1.5 block text-xs font-medium text-muted-foreground"
+        <div className="landing-reveal rounded-[14px] border border-white/[0.08] bg-[#141414] p-6 sm:p-8">
+          {sent ? (
+            <div className="py-6 text-center">
+              <p className="font-semibold text-white">Message sent.</p>
+              <p className="mt-1 text-sm text-white/55">We'll get back to you at {email}.</p>
+              <button
+                onClick={() => {
+                  setSent(false);
+                  setName("");
+                  setEmail("");
+                  setMessage("");
+                }}
+                className="mt-4 text-sm font-medium text-primary hover:underline"
               >
-                What's going on?
-              </label>
-              <textarea
-                id="contact-message"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                required
-                rows={4}
-                className="w-full rounded-[var(--input-radius)] border border-border bg-accent/10 px-3 py-2.5 text-sm outline-none focus:border-primary"
-              />
+                Send another message
+              </button>
             </div>
-            <button
-              type="submit"
-              disabled={sending}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--button-radius)] bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-            >
-              <Send className="h-4 w-4" /> {sending ? "Sending…" : "Send Message"}
-            </button>
-          </form>
-        )}
+          ) : (
+            <form onSubmit={submit} className="relative space-y-4">
+              <HoneypotField value={trap} onChange={setTrap} />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="contact-name" className={CONTACT_LABEL}>
+                    Name
+                  </label>
+                  <input
+                    id="contact-name"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    className={`h-11 ${CONTACT_FIELD}`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="contact-email" className={CONTACT_LABEL}>
+                    Email
+                  </label>
+                  <input
+                    id="contact-email"
+                    autoComplete="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className={`h-11 ${CONTACT_FIELD}`}
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="contact-message" className={CONTACT_LABEL}>
+                  What's going on?
+                </label>
+                <textarea
+                  id="contact-message"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  required
+                  rows={4}
+                  className={`py-2.5 ${CONTACT_FIELD}`}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={sending}
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-[var(--button-radius)] bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+              >
+                <Send className="h-4 w-4" /> {sending ? "Sending…" : "Send Message"}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -1022,59 +1245,60 @@ const MARQUEE_VIDEOS = MARQUEE_TITLES.map((title, i) => ({
   comments: [128, 94, 76, 58, 41, 27, 63, 33, 112, 19, 145, 47][i],
 }));
 
+const VIDEO_CHIP =
+  "inline-flex items-center gap-1 rounded-md border border-white/10 px-1.5 py-0.5 font-mono text-[10px]";
+
 function ContentMarqueeSection() {
   return (
-    <section className="mx-auto max-w-6xl px-6 py-16 text-center">
-      <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-        Your library
-      </span>
-      <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-        Every video. Tracked automatically.
-      </h2>
-      <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-        From your very first upload to your thousandth, Tubify keeps every video's revenue, links,
-        and comments organized in one place.
-      </p>
-      <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 text-left sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-        {MARQUEE_VIDEOS.map((v) => (
-          <div key={v.title} className="group">
-            <div className="relative aspect-video overflow-hidden rounded-xl bg-accent">
-              <img
-                referrerPolicy="no-referrer"
-                src={v.image}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                width={700}
-                height={394}
-                className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-              <span className="absolute inset-0 flex items-center justify-center bg-black/10 transition-colors group-hover:bg-black/25">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-red shadow-lg transition-transform group-hover:scale-110">
-                  <Play className="ml-0.5 h-4 w-4 text-white" fill="white" />
+    <section className={DARK_SECTION}>
+      <div className="mx-auto max-w-6xl px-6">
+        <SectionHeader kicker="Your library" heading="Every video. Tracked automatically.">
+          From your very first upload to your thousandth, Tubify keeps every video's revenue, links,
+          and comments organized in one place.
+        </SectionHeader>
+        <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+          {MARQUEE_VIDEOS.map((v) => (
+            <div key={v.title} className="landing-reveal group">
+              <div className="relative aspect-video overflow-hidden rounded-[12px] border border-white/[0.08] bg-[#141414] transition-[transform,border-color] duration-300 group-hover:-translate-y-1 group-hover:border-white/20">
+                <img
+                  referrerPolicy="no-referrer"
+                  src={v.image}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  width={700}
+                  height={394}
+                  className="size-full object-cover opacity-80 transition-[transform,opacity] duration-500 group-hover:scale-105 group-hover:opacity-100"
+                />
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/50 backdrop-blur-md transition-[transform,background-color] duration-300 group-hover:scale-110 group-hover:bg-primary">
+                    <Play className="ml-0.5 h-4 w-4 text-white" fill="white" />
+                  </span>
                 </span>
-              </span>
-              <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
-                #{v.index.toLocaleString()}
-              </span>
-              <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                {v.duration}
-              </span>
+                <span className="absolute left-1.5 top-1.5 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
+                  #{v.index.toLocaleString()}
+                </span>
+                <span className="absolute bottom-1.5 right-1.5 rounded-md bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
+                  {v.duration}
+                </span>
+              </div>
+              <p className="mt-2.5 line-clamp-1 text-sm font-medium leading-snug text-white/85">
+                {v.title}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <span className={`${VIDEO_CHIP} border-primary/40 text-primary`}>
+                  <DollarSign className="h-3 w-3" /> {v.revenue}
+                </span>
+                <span className={`${VIDEO_CHIP} text-white/60`}>
+                  <Link2 className="h-3 w-3" /> {v.clicks}
+                </span>
+                <span className={`${VIDEO_CHIP} text-white/60`}>
+                  <MessageSquare className="h-3 w-3" /> {v.comments}
+                </span>
+              </div>
             </div>
-            <p className="mt-2.5 line-clamp-1 text-sm font-medium leading-snug">{v.title}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success">
-                <DollarSign className="h-3 w-3" /> {v.revenue}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                <Link2 className="h-3 w-3" /> {v.clicks}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-purple/10 px-2 py-0.5 text-[11px] font-semibold text-brand-purple">
-                <MessageSquare className="h-3 w-3" /> {v.comments}
-              </span>
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -1083,25 +1307,31 @@ function ContentMarqueeSection() {
 function FinalCta() {
   const [content] = useSiteContent();
   return (
-    <section className="mx-auto max-w-4xl px-6 pb-16">
-      <div className="rounded-[var(--card-radius)] bg-primary p-10 text-center text-primary-foreground sm:p-14">
+    <section className="bg-[#0c0c0c] px-6 pb-20 pt-12 text-white sm:pt-14">
+      <div className="landing-reveal relative mx-auto max-w-[69rem] overflow-hidden rounded-[16px] border border-white/[0.08] bg-gradient-to-br from-primary/30 via-[#141414] to-[#141414] p-10 text-center sm:p-14">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            ...GRID_LINES,
+            maskImage: "radial-gradient(ellipse at center, black 20%, transparent 75%)",
+          }}
+        />
         <img
           src={BRAND.mascot}
           alt=""
           width={256}
           height={212}
           loading="lazy"
-          className="pointer-events-none mx-auto h-20 w-auto object-contain"
+          className="landing-bob pointer-events-none relative mx-auto h-20 w-auto object-contain"
         />
-        <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+        <h2 className="relative mx-auto mt-4 max-w-2xl text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
           {content.finalCtaHeading}
         </h2>
-        <p className="mx-auto mt-3 max-w-md text-primary-foreground/80">
-          {content.finalCtaSubtitle}
-        </p>
+        <p className="relative mx-auto mt-3 max-w-md text-white/60">{content.finalCtaSubtitle}</p>
         <Link
           to="/signup"
-          className="mt-7 inline-flex h-12 items-center gap-2 rounded-[var(--button-radius)] bg-white px-6 text-sm font-semibold text-primary hover:bg-white/90"
+          className="nav-glow-motion relative mt-7 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.02] hover:bg-primary/90"
         >
           {content.heroPrimaryCta} <ArrowRight className="h-4 w-4" />
         </Link>
@@ -1146,8 +1376,7 @@ function FooterSection() {
   ];
   const activeSocials = SOCIAL_ICONS.filter((s) => content.socialLinks[s.key]);
   return (
-    <footer className="relative overflow-hidden bg-[#060b12] text-background">
-      <div className="h-1 w-full bg-gradient-to-r from-primary via-brand-amber to-brand-purple" />
+    <footer className="relative overflow-hidden border-t border-white/[0.08] bg-[#0a0a0a] text-background">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-10 px-6 pb-16 pt-16 sm:grid-cols-5">
         <div className="col-span-2">
           <img

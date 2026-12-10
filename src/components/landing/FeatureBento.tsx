@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 // with the key phrase in white, and a small illustration of the tool. Illustrations are
 // decorative (aria-hidden); the text carries the meaning.
 
-function Tile({
+export function Tile({
   icon: Icon,
   title,
   children,
