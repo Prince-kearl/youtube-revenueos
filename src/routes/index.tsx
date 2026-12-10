@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { isInvitationPath, rememberPostLoginPath } from "@/lib/invitations";
 import { useEffect, useState, type FormEvent } from "react";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
-import { HeroShowcase } from "@/components/landing/HeroShowcase";
 import { BRAND } from "@/lib/brand";
 import { useAuthSession } from "@/lib/supabase/use-auth-session";
 import { postLoginPath } from "@/lib/safe-redirect";
@@ -171,101 +170,59 @@ function Login() {
 
   // The landing page's look: near-black, #141414 tiles with thin white borders, mono labels.
   const inputClass =
-    "h-12 w-full rounded-[12px] border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.03] text-sm text-[#0c0c0c] dark:text-white outline-none transition-colors placeholder:text-black/30 dark:placeholder:text-white/30 focus:border-primary focus:ring-4 focus:ring-primary/15";
-  const labelClass =
-    "font-mono text-[11px] uppercase tracking-wider text-black/45 dark:text-white/45";
+    "h-12 w-full rounded-xl border border-border bg-accent/30 text-sm outline-none placeholder:text-muted-foreground focus:border-primary";
+  const labelClass = "text-sm font-medium";
   const primaryButton =
-    "flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-primary text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 transition-colors hover:bg-primary/90 disabled:opacity-60";
+    "flex h-12 w-full items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60";
   const errorNote =
     "rounded-[12px] border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300";
 
   return (
-    <div className="grid min-h-screen bg-[#f5f5f4] text-[#0c0c0c] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] dark:bg-[#0c0c0c] dark:text-white">
-      {/* Brand panel (desktop): the pitch, and the product itself. */}
-      <aside
-        className="relative hidden flex-col justify-between overflow-hidden border-r border-white/[0.06] p-12 text-white lg:flex"
+    // One calm, centred card: the logo, the form, and a way to the product tour. Follows the app
+    // theme (light by default). The grid lines take the text colour, so one layer serves both.
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#f5f5f4] px-5 py-12 text-[#0c0c0c] dark:bg-[#0c0c0c] dark:text-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
         style={{
-          background: "radial-gradient(circle at 22% 20%, #111111 0%, #0e0e0e 45%, #0c0c0c 100%)",
+          backgroundImage:
+            "linear-gradient(color-mix(in srgb, currentColor 5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, currentColor 5%, transparent) 1px, transparent 1px)",
+          backgroundSize: "28px 28px",
+          maskImage: "radial-gradient(ellipse at 50% 40%, black 10%, transparent 65%)",
         }}
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-            maskImage: "radial-gradient(ellipse at 30% 30%, black 10%, transparent 70%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="landing-glow pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full blur-3xl"
-          style={{
-            background:
-              "radial-gradient(circle, color-mix(in srgb, var(--primary) 35%, transparent) 0%, transparent 70%)",
-          }}
-        />
+      />
+      <div
+        aria-hidden="true"
+        className="landing-glow pointer-events-none absolute left-1/2 top-[12%] h-[28rem] w-[28rem] -translate-x-1/2 rounded-full blur-3xl"
+        style={{
+          background:
+            "radial-gradient(circle, color-mix(in srgb, var(--primary) 22%, transparent) 0%, transparent 70%)",
+        }}
+      />
 
-        <Link to="/landing" className="relative inline-flex w-fit items-center">
-          <img src={BRAND.wordmark} alt="Tubify" width={480} height={248} className="h-9 w-auto" />
+      <div className="relative w-full max-w-[420px]">
+        <Link to="/landing" className="mx-auto mb-8 flex w-fit">
+          <img src={BRAND.wordmark} alt="Tubify" width={480} height={248} className="h-10 w-auto" />
         </Link>
 
-        <div className="relative">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-white/40">
-            For creators who run a business
-          </p>
-          <h2 className="mt-3 max-w-lg text-4xl font-semibold leading-[1.1] tracking-tight">
-            Turn your YouTube channel into a revenue engine.
-          </h2>
-          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/55">
-            Revenue, deals, links and comments for every video, in one dashboard.
-          </p>
-          <div className="mt-10 max-w-[34rem]">
-            <HeroShowcase />
+        <div className="rounded-[20px] border border-black/[0.08] bg-white p-7 shadow-[0_24px_60px_-28px_rgba(0,0,0,0.25)] sm:p-9 dark:border-white/[0.08] dark:bg-[#141414] dark:shadow-none">
+          <div className="text-center">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {mfaFactorId ? "Two-factor authentication" : "Welcome back"}
+            </h1>
+            <p className="mt-2 text-sm text-black/55 dark:text-white/55">
+              {mfaFactorId
+                ? "Enter the 6-digit code from your authenticator app."
+                : "Sign in to your creator dashboard"}
+            </p>
           </div>
-        </div>
 
-        <p className="relative font-mono text-[11px] text-white/35">
-          © {new Date().getFullYear()} Tubify
-        </p>
-      </aside>
-
-      {/* The form */}
-      <main className="relative flex flex-col items-center justify-center overflow-hidden px-5 py-12 sm:px-8">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-32 top-1/3 h-80 w-80 rounded-full bg-primary/10 blur-3xl"
-        />
-        <div className="relative w-full max-w-[420px]">
-          <Link to="/landing" className="mb-10 flex justify-center lg:hidden">
-            <img
-              src={BRAND.wordmark}
-              alt="Tubify"
-              width={480}
-              height={248}
-              className="h-9 w-auto"
-            />
-          </Link>
-
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-black/40 dark:text-white/40">
-            {mfaFactorId ? "Security check" : "Sign in"}
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-            {mfaFactorId ? "Two-factor authentication" : "Welcome back"}
-          </h1>
-          <p className="mt-2 text-[15px] text-black/55 dark:text-white/55">
-            {mfaFactorId
-              ? "Enter the 6-digit code from your authenticator app."
-              : "Sign in to your creator dashboard"}
-          </p>
-
-          <div className="mt-8 rounded-[16px] border border-black/[0.08] dark:border-white/[0.08] bg-white shadow-sm dark:bg-[#141414] dark:shadow-none p-6 sm:p-7">
+          <div className="mt-7">
             <button
               type="button"
               onClick={handleGoogle}
               disabled={googleSubmitting || submitting}
-              className="flex h-12 w-full items-center justify-center gap-3 rounded-[12px] border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/[0.04] text-sm font-semibold text-[#0c0c0c] dark:text-white transition-colors hover:border-black/20 dark:hover:border-white/20 hover:bg-black/[0.08] dark:hover:bg-white/[0.08] disabled:opacity-60"
+              className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-border bg-accent/40 text-sm font-medium transition-colors hover:bg-accent disabled:opacity-60"
             >
               {googleSubmitting ? (
                 <Loader2 className="h-5 w-5 animate-spin" />
@@ -321,7 +278,7 @@ function Login() {
                     Email
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-black/35 dark:text-white/35" />
+                    <Mail className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
                     <input
                       id="signin-email"
                       type="email"
@@ -330,7 +287,7 @@ function Login() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@creator.io"
-                      className={`${inputClass} pl-12 pr-5`}
+                      className={`${inputClass} pl-11 pr-4`}
                     />
                   </div>
                   {/* Directly under the email field it depends on. */}
@@ -368,7 +325,7 @@ function Login() {
                     </Link>
                   </div>
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-black/35 dark:text-white/35" />
+                    <Lock className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
                     <input
                       id="signin-password"
                       type={show ? "text" : "password"}
@@ -376,13 +333,13 @@ function Login() {
                       autoComplete="current-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className={`${inputClass} pl-12 pr-12`}
+                      className={`${inputClass} pl-11 pr-11`}
                     />
                     <button
                       type="button"
                       onClick={() => setShow((s) => !s)}
                       aria-label={show ? "Hide password" : "Show password"}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-black/40 dark:text-white/40 transition-colors hover:text-black dark:hover:text-white"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     >
                       {show ? (
                         <EyeOff className="h-[18px] w-[18px]" />
@@ -409,26 +366,38 @@ function Login() {
               </form>
             )}
           </div>
-
-          <p className="mt-8 text-center text-sm text-black/50 dark:text-white/50">
-            Don't have an account?{" "}
-            <a
-              href={nextPath ? `/signup?next=${encodeURIComponent(nextPath)}` : "/signup"}
-              className="font-semibold text-primary hover:underline"
-            >
-              Create one
-            </a>
-          </p>
-          <p className="mt-3 text-center text-sm">
-            <Link
-              to="/landing"
-              className="text-black/40 dark:text-white/40 transition-colors hover:text-black dark:hover:text-white"
-            >
-              New to Tubify? See what it does →
-            </Link>
-          </p>
         </div>
-      </main>
-    </div>
+
+        <p className="mt-7 text-center text-sm text-black/50 dark:text-white/50">
+          Don't have an account?{" "}
+          <a
+            href={nextPath ? `/signup?next=${encodeURIComponent(nextPath)}` : "/signup"}
+            className="font-semibold text-primary hover:underline"
+          >
+            Create one
+          </a>
+        </p>
+        <p className="mt-3 text-center text-sm">
+          <Link
+            to="/landing"
+            className="text-black/40 dark:text-white/40 transition-colors hover:text-black dark:hover:text-white"
+          >
+            New to Tubify? See what it does →
+          </Link>
+        </p>
+
+        <p className="mt-10 flex items-center justify-center gap-3 font-mono text-[11px] text-black/35 dark:text-white/35">
+          <span>© {new Date().getFullYear()} Tubify</span>
+          <span aria-hidden="true">·</span>
+          <Link to="/privacy" className="hover:text-black dark:hover:text-white">
+            Privacy
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/terms" className="hover:text-black dark:hover:text-white">
+            Terms
+          </Link>
+        </p>
+      </div>
+    </main>
   );
 }

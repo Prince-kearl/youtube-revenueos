@@ -161,14 +161,13 @@ test("scroll reveals never leave content hidden", () => {
   assert.doesNotMatch(landing, /whileInView/);
 });
 
-test("the sign-in page uses the landing's dark style and shows the product", () => {
+test("the sign-in page is one centred card that follows the theme", () => {
   const signIn = readFileSync("src/routes/index.tsx", "utf8");
-  assert.match(signIn, /import \{ HeroShowcase \} from "@\/components\/landing\/HeroShowcase";/);
-  assert.match(signIn, /<HeroShowcase \/>/);
-  // Follows the app theme: light by default, near-black in dark mode; the product panel is
-  // dark in both.
-  assert.match(signIn, /bg-\[#f5f5f4\] text-\[#0c0c0c\][^"]*dark:bg-\[#0c0c0c\] dark:text-white/);
-  assert.match(signIn, /border-r border-white\/\[0\.06\] p-12 text-white lg:flex/);
+  assert.doesNotMatch(signIn, /HeroShowcase/, "no product pitch on the sign-in page");
+  assert.match(
+    signIn,
+    /bg-\[#f5f5f4\][^"]*text-\[#0c0c0c\][^"]*dark:bg-\[#0c0c0c\] dark:text-white/,
+  );
   // The form keeps its labels and every way in.
   assert.match(signIn, /htmlFor="signin-email"/);
   assert.match(signIn, /htmlFor="signin-password"/);
@@ -176,4 +175,6 @@ test("the sign-in page uses the landing's dark style and shows the product", () 
   assert.match(signIn, /to="\/forgot-password"/);
   assert.match(signIn, /Resend confirmation email/);
   assert.match(signIn, /Two-factor authentication/);
+  assert.match(signIn, /<Link to="\/privacy"/);
+  assert.match(signIn, /<Link to="\/terms"/);
 });

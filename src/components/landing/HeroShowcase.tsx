@@ -44,7 +44,8 @@ function useShowcaseStory() {
     const advance = () => {
       current = (current + 1) % SHOWCASE_BEATS.length;
       setBeat(current);
-      if (SHOWCASE_BEATS[current].phase === "replied") setClicks((c) => c + 1);
+      // A few clicks, then it holds: left open, a count that only climbs ends up nonsense.
+      if (SHOWCASE_BEATS[current].phase === "replied") setClicks((c) => Math.min(c + 1, 3));
       timer = setTimeout(advance, SHOWCASE_BEATS[current].ms);
     };
     timer = setTimeout(advance, 2400);
